@@ -1,0 +1,365 @@
+
+import React, { useState } from 'react';
+import Sidebar from './components/Sidebar';
+import Dashboard from './components/Dashboard';
+import ChatRoom from './components/ChatRoom';
+import Notifications from './components/Notifications';
+import ScheduleView from './components/ScheduleView';
+import Clubs from './components/Clubs';
+import ClubDetail from './components/ClubDetail'; // New Import
+import Settings from './components/Settings';
+import Auth from './components/Auth';
+import CreateModal from './components/CreateModal';
+import { RoomId, Room, User, Message, Club, Post } from './types';
+
+// --- Mock Users ---
+const USERS: User[] = [
+  { id: 'u1', username: 'Theresa Webb', handle: '@theresa', studentId: '101', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Theresa', email: 't@uni.edu', isOnline: true },
+  { id: 'u2', username: 'Marvin McKinney', handle: '@marvin', studentId: '102', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Marvin', email: 'm@uni.edu', isOnline: true },
+  { id: 'u3', username: 'Jenny Wilson', handle: '@jwilson', studentId: '103', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Jenny', email: 'j@uni.edu', isOnline: false },
+  { id: 'u4', username: 'Arlene McCoy', handle: '@arlene', studentId: '104', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Arlene', email: 'a@uni.edu', isOnline: true },
+  { id: 'u5', username: 'Jacob Jones', handle: '@jacob', studentId: '105', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Jacob', email: 'j2@uni.edu', isOnline: true },
+  { id: 'u6', username: 'Albert Flores', handle: '@albert', studentId: '106', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Albert', email: 'af@uni.edu', isOnline: true },
+];
+
+// --- Mock Rooms ---
+const INITIAL_ROOMS: Room[] = [
+  {
+    id: RoomId.SCHEDULE,
+    name: 'Schedule',
+    description: '',
+    activeUsers: 0,
+    totalMembers: 0,
+    isSchedule: true,
+    scheduleEvents: [
+      { time: '05:00', title: 'Good Mood Mondays 😍 Live Performance', isLive: true, category: 'Arts', color: 'bg-purple-100 text-purple-700' },
+      { time: '05:30', title: 'Wealth in the age of meme stocks', category: 'Tech', color: 'bg-blue-100 text-blue-700' },
+      { time: '05:00', title: 'Top 3 Greatest Rappers of All Time: Debate', category: 'Social', color: 'bg-yellow-100 text-yellow-700' },
+      { time: '06:00', title: 'Four Shark Tank Veterans Bite Back!', category: 'Tech', color: 'bg-blue-100 text-blue-700' }
+    ],
+    category: 'Social' // Maps to Student Union
+  },
+  {
+    id: RoomId.MUSIC,
+    name: 'Misfit Mafia', 
+    description: 'Boardroom: Whats New & Next in Music Business',
+    activeUsers: 8,
+    totalMembers: 1400,
+    members: [USERS[0], USERS[1], USERS[2], USERS[3]],
+    category: 'Arts' // Maps to Arts Center
+  },
+  {
+    id: RoomId.GAMING,
+    name: 'CEOs #27: Competing with Netflix',
+    description: '#streamingwares',
+    activeUsers: 3,
+    totalMembers: 14,
+    members: [USERS[4], USERS[5], USERS[2]],
+    category: 'Tech' // Maps to Tech Lab
+  },
+  {
+    id: RoomId.RUNNING,
+    name: 'We He Future (WTF)',
+    description: 'LIGHTHOUSE: Shining & Protecting Your Light',
+    activeUsers: 12,
+    totalMembers: 850,
+    members: [USERS[1], USERS[5]],
+    category: 'Sports' // Maps to Stadium
+  },
+  {
+    id: 'r4',
+    name: 'Campus Photography',
+    description: 'Sharing shots from the quad.',
+    activeUsers: 5,
+    totalMembers: 120,
+    members: [USERS[0], USERS[4]],
+    category: 'Arts'
+  },
+  {
+    id: 'r5',
+    name: 'Hackathon Prep',
+    description: 'Getting ready for the big event next week.',
+    activeUsers: 15,
+    totalMembers: 300,
+    members: [USERS[1], USERS[2], USERS[3]],
+    category: 'Tech'
+  },
+  {
+    id: 'r6',
+    name: 'Chill Lounge',
+    description: 'Just vibing. No homework talk.',
+    activeUsers: 45,
+    totalMembers: 2100,
+    members: [USERS[0], USERS[1], USERS[2], USERS[3], USERS[4]],
+    category: 'Social'
+  }
+];
+
+// --- Mock Posts for Clubs ---
+const MOCK_POSTS: Post[] = [
+  {
+    id: 'p1', authorId: 'u1', authorName: 'Theresa Webb', authorAvatar: USERS[0].avatar,
+    title: 'Welcome to the Photography Club!', 
+    content: 'We are excited to start this semester with a photo walk. Check the events tab for details. Also, remember to pay your dues by Friday!',
+    likes: 24, comments: [], timestamp: Date.now() - 10000000, isPinned: true, type: 'announcement'
+  },
+  {
+    id: 'p2', authorId: 'u5', authorName: 'Jacob Jones', authorAvatar: USERS[4].avatar,
+    title: 'Best settings for night photography?',
+    content: 'I was trying to shoot the stars last night but got a lot of noise. Any tips on ISO settings for the Sony A7III?',
+    likes: 12, comments: [], timestamp: Date.now() - 500000, type: 'discussion',
+    image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&q=80&w=800'
+  }
+];
+
+// --- Mock Clubs ---
+const INITIAL_CLUBS: Club[] = [
+  { id: 'c1', name: 'Photography Club', members: 120, description: 'Capturing moments, one shutter at a time.', image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&q=80&w=800', category: 'Arts', tags: ['Photo', 'Creative'], nextMeetup: 'Tue 4PM', posts: MOCK_POSTS },
+  { id: 'c2', name: 'Debate Society', members: 85, description: 'Discussing the world\'s most pressing issues.', image: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&q=80&w=800', category: 'Academic', tags: ['Speech', 'Politics'], posts: [] },
+  { id: 'c3', name: 'Robotics Team', members: 45, description: 'Building the future with code and metal.', image: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&q=80&w=800', category: 'Tech', tags: ['Engineering', 'Code'], nextMeetup: 'Fri 2PM', posts: [] },
+  { id: 'c4', name: 'Eco Warriors', members: 230, description: 'Making our campus greener and cleaner.', image: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&q=80&w=800', category: 'Social', tags: ['Environment', 'Nature'], posts: [] },
+];
+
+const MOCK_MESSAGES: Record<string, Message[]> = {
+  [RoomId.MUSIC]: [
+    { id: '1', senderId: 'u1', senderName: 'Theresa Webb', senderAvatar: USERS[0].avatar, content: 'Has anyone heard the new album?', timestamp: Date.now() - 100000, type: 'text' },
+    { id: '2', senderId: 'u2', senderName: 'Marvin', senderAvatar: USERS[1].avatar, content: 'Yes! The production is insane.', timestamp: Date.now() - 5000, type: 'text' }
+  ],
+  [RoomId.GAMING]: [
+    { id: '3', senderId: 'u5', senderName: 'Jacob', senderAvatar: USERS[4].avatar, content: 'Lobby is open, join up!', timestamp: Date.now(), type: 'text' }
+  ],
+  [RoomId.RUNNING]: []
+};
+
+function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [currentView, setCurrentView] = useState<string>('dashboard');
+  const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState('all_rooms');
+  const [selectedClub, setSelectedClub] = useState<Club | null>(null); // Track selected club for detail view
+  
+  const [rooms, setRooms] = useState<Room[]>(INITIAL_ROOMS);
+  const [clubs, setClubs] = useState<Club[]>(INITIAL_CLUBS);
+  const [messages, setMessages] = useState<Record<string, Message[]>>(MOCK_MESSAGES);
+  const [dynamicRooms, setDynamicRooms] = useState<Room[]>([]);
+
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalType, setModalType] = useState<'room' | 'club'>('room');
+
+  const allRooms = [...rooms, ...dynamicRooms];
+
+  const handleRoomSelect = (id: string) => {
+    if (id === RoomId.SCHEDULE) {
+      handleTabChange('schedule');
+      return;
+    }
+    setActiveRoomId(id);
+    setCurrentView('chat');
+  };
+
+  const handleTabChange = (tabId: string) => {
+    setActiveTab(tabId);
+    if (tabId === 'all_rooms') {
+      setCurrentView('dashboard');
+      setActiveRoomId(null);
+    } else {
+      setCurrentView(tabId);
+      setActiveRoomId(null);
+    }
+  };
+
+  const handleUserSelect = (targetUser: User) => {
+    const dmRoomId = `dm-${targetUser.id}`;
+    const existingRoom = dynamicRooms.find(r => r.id === dmRoomId);
+    
+    if (!existingRoom) {
+      const newDmRoom: Room = {
+        id: dmRoomId,
+        name: targetUser.username,
+        description: 'Direct Message',
+        activeUsers: 1,
+        totalMembers: 2,
+        isPrivate: true,
+        members: [targetUser],
+      };
+      setDynamicRooms(prev => [...prev, newDmRoom]);
+      setMessages(prev => ({ ...prev, [dmRoomId]: [] }));
+    }
+    
+    setActiveRoomId(dmRoomId);
+    setCurrentView('chat');
+    setActiveTab('');
+  };
+
+  // Step 1: Select Club -> Go to Detail View
+  const handleClubSelect = (club: Club) => {
+    setSelectedClub(club);
+    setCurrentView('club_detail');
+    setActiveTab('clubs');
+  };
+
+  // Step 2: Enter Chat from Detail View
+  const handleEnterClubChat = (club: Club) => {
+    const clubRoomId = `club-${club.id}`;
+    const existingRoom = dynamicRooms.find(r => r.id === clubRoomId);
+
+    if (!existingRoom) {
+        const newClubRoom: Room = {
+            id: clubRoomId,
+            name: club.name,
+            description: club.description,
+            activeUsers: club.members,
+            totalMembers: club.members,
+            category: club.category,
+            members: USERS.slice(0, 3), // Mock members
+        };
+        setDynamicRooms(prev => [...prev, newClubRoom]);
+        setMessages(prev => ({ ...prev, [clubRoomId]: [
+            { id: 'init', senderId: 'sys', senderName: 'System', senderAvatar: '', content: `Welcome to the ${club.name} channel!`, timestamp: Date.now(), type: 'text' }
+        ] }));
+    }
+
+    setActiveRoomId(clubRoomId);
+    setCurrentView('chat');
+  };
+
+  const handleCreateTrigger = (type: 'room' | 'club') => {
+      setModalType(type);
+      setIsModalOpen(true);
+  };
+
+  const handleCreateSubmit = (data: { name: string; description: string; category: string }) => {
+      if (modalType === 'room') {
+          const newRoom: Room = {
+              id: `room-${Date.now()}`,
+              name: data.name,
+              description: data.description,
+              activeUsers: 1,
+              totalMembers: 1,
+              category: data.category,
+              members: [user!]
+          };
+          setRooms(prev => [prev[0], newRoom, ...prev.slice(1)]); // Insert after Schedule
+          handleRoomSelect(newRoom.id); // Go to it immediately
+      } else {
+          const newClub: Club = {
+              id: `club-${Date.now()}`,
+              name: data.name,
+              description: data.description,
+              category: data.category,
+              members: 1,
+              image: `https://source.unsplash.com/random/800x600?${data.category.toLowerCase()}`,
+              tags: [data.category],
+              posts: []
+          };
+          setClubs(prev => [newClub, ...prev]);
+          // Don't auto navigate, just show in list
+      }
+  };
+
+  const handleBackToDashboard = () => {
+    if (activeTab === 'clubs' && currentView === 'chat') {
+        // If we are in chat and came from clubs, go back to club detail if selected, else clubs list
+        if (selectedClub) {
+            setCurrentView('club_detail');
+        } else {
+            setCurrentView('clubs');
+        }
+    } else if (currentView === 'club_detail') {
+        setCurrentView('clubs');
+    } else {
+        setCurrentView('dashboard');
+        setActiveTab('all_rooms');
+    }
+    setActiveRoomId(null);
+  };
+
+  const handleSendMessage = (msg: Message) => {
+    if (!activeRoomId) return;
+    setMessages(prev => ({
+      ...prev,
+      [activeRoomId]: [...(prev[activeRoomId] || []), msg]
+    }));
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setCurrentView('dashboard');
+    setActiveRoomId(null);
+  };
+
+  const renderContent = () => {
+    switch (currentView) {
+      case 'chat':
+        const activeRoom = allRooms.find(r => r.id === activeRoomId);
+        if (!activeRoom) return <div>Room not found</div>;
+        return (
+          <ChatRoom 
+            room={activeRoom} 
+            currentUser={user!} 
+            messages={messages[activeRoomId!] || []}
+            onSendMessage={handleSendMessage}
+            onBack={handleBackToDashboard}
+          />
+        );
+      case 'club_detail':
+        if (!selectedClub) return <div>Club not found</div>;
+        return (
+            <ClubDetail 
+              club={selectedClub} 
+              currentUser={user!}
+              onBack={handleBackToDashboard} 
+              onEnterChat={handleEnterClubChat} 
+            />
+        );
+      case 'schedule':
+        return <ScheduleView />;
+      case 'clubs':
+        return <Clubs clubs={clubs} onClubClick={handleClubSelect} onCreateClick={() => handleCreateTrigger('club')} />;
+      case 'notifications':
+        return <Notifications />;
+      case 'settings':
+        return <Settings />;
+      case 'dashboard':
+      default:
+        return <Dashboard rooms={rooms} onRoomSelect={handleRoomSelect} onCreateRoom={() => handleCreateTrigger('room')} />;
+    }
+  };
+
+  if (!user) {
+    return <Auth onLogin={(u) => setUser({...u, handle: `@${u.username.toLowerCase().replace(/\s/g, '')}`})} />;
+  }
+
+  return (
+    <div className="flex h-screen w-screen bg-[#F2F0EA] overflow-hidden font-sans text-[#1f2937]">
+      
+      <Sidebar 
+        currentUser={user}
+        starredUsers={USERS.slice(0, 3)}
+        onlineUsers={USERS.slice(3, 6)}
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        onUserSelect={handleUserSelect}
+        onLogout={handleLogout}
+        onCreateRoom={() => handleCreateTrigger('room')}
+        onCreateClub={() => handleCreateTrigger('club')}
+      />
+
+      <main className="flex-1 h-full py-4 pr-4 relative flex flex-col">
+        <div className="flex-1 relative rounded-[2.5rem] overflow-hidden shadow-lg bg-white">
+           {renderContent()}
+        </div>
+      </main>
+
+      <CreateModal 
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        type={modalType}
+        onSubmit={handleCreateSubmit}
+      />
+    </div>
+  );
+}
+
+export default App;

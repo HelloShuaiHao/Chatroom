@@ -1,0 +1,199 @@
+
+import React, { useState } from 'react';
+import { User } from '../types';
+import { LayoutGrid, Calendar, Users, Bell, Settings, Plus, Mic, Smile, UserPlus, LogOut, MicOff, Headphones, Info } from 'lucide-react';
+
+interface SidebarProps {
+  currentUser: User;
+  starredUsers: User[];
+  onlineUsers: User[];
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+  onUserSelect: (user: User) => void;
+  onLogout?: () => void;
+  onCreateRoom: () => void;
+  onCreateClub: () => void;
+}
+
+const Sidebar: React.FC<SidebarProps> = ({ 
+  currentUser, 
+  starredUsers, 
+  onlineUsers, 
+  activeTab, 
+  onTabChange,
+  onUserSelect,
+  onLogout,
+  onCreateRoom,
+  onCreateClub
+}) => {
+  
+  const [micMuted, setMicMuted] = useState(false);
+  const [audioMuted, setAudioMuted] = useState(false);
+  const [userAdded, setUserAdded] = useState(false);
+
+  const navItems = [
+    { id: 'all_rooms', label: 'All rooms', icon: <LayoutGrid size={20} />, action: onCreateRoom },
+    { id: 'schedule', label: 'Schedule', icon: <Calendar size={20} /> },
+    { id: 'clubs', label: 'Clubs', icon: <Users size={20} />, action: onCreateClub },
+    { id: 'notifications', label: 'Notifications', icon: <Bell size={20} /> },
+    { id: 'settings', label: 'Settings', icon: <Settings size={20} /> },
+  ];
+
+  return (
+    <div className="w-[280px] h-full flex flex-col py-6 pl-6 pr-4 bg-[#F2F0EA]">
+      {/* Scrollable Content Area */}
+      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
+        
+        {/* User Profile Section */}
+        <div className="mb-10 px-2 pt-2 cursor-pointer" onClick={() => onTabChange('settings')}>
+          <div className="relative w-16 h-16 mb-4 group">
+            <img 
+              src={currentUser.avatar} 
+              alt="Profile" 
+              className="w-full h-full rounded-full object-cover border-2 border-white shadow-md transition-transform group-hover:scale-105"
+            />
+            <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-2 border-[#F2F0EA] rounded-full"></div>
+          </div>
+          <h2 className="text-lg font-bold text-gray-900 leading-tight">{currentUser.username}</h2>
+          <p className="text-sm text-gray-400 font-medium">{currentUser.handle}</p>
+        </div>
+
+        {/* Navigation */}
+        <div className="space-y-1 mb-10">
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => onTabChange(item.id)}
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all duration-200 group
+                  ${isActive 
+                    ? 'bg-[#E5E2D9] text-gray-900 font-semibold shadow-sm' 
+                    : 'text-gray-600 hover:bg-[#EBE8DF] hover:text-gray-900'
+                  }
+                `}
+              >
+                <div className="flex items-center gap-3">
+                  <span className={`${isActive ? 'text-gray-900' : 'text-gray-500'}`}>
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
+                </div>
+                {item.action && (
+                  <div 
+                    onClick={(e) => { e.stopPropagation(); item.action && item.action(); }}
+                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors cursor-pointer hover:bg-green-600 hover:text-white
+                      ${isActive ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-400'}
+                    `}
+                  >
+                    <Plus size={14} strokeWidth={3} />
+                  </div>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Starred Users */}
+        <div className="mb-8 px-2">
+          <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4 px-2">Starred</h3>
+          <div className="space-y-3">
+            {starredUsers.map(user => (
+              <div 
+                key={user.id} 
+                onClick={() => onUserSelect(user)}
+                className="flex items-center gap-3 px-2 py-1 hover:bg-[#EBE8DF] rounded-xl cursor-pointer transition-colors group"
+              >
+                <div className="relative">
+                  <img src={user.avatar} alt={user.username} className="w-8 h-8 rounded-full object-cover" />
+                  {user.isOnline && <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-[#F2F0EA] rounded-full"></div>}
+                </div>
+                <span className="text-sm font-medium text-gray-600 group-hover:text-gray-900">{user.username}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Available to Chat */}
+        <div className="px-2 mb-6">
+          <div className="flex items-center justify-between mb-4 px-2">
+             <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Available to Chat</h3>
+             <button className="w-6 h-6 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-300 transition">
+               <Plus size={12} />
+             </button>
+          </div>
+          <div className="space-y-3">
+            {onlineUsers.map(user => (
+              <div 
+                key={user.id} 
+                onClick={() => onUserSelect(user)}
+                className="flex items-center gap-3 px-2 py-1 hover:bg-[#EBE8DF] rounded-xl cursor-pointer transition-colors group"
+              >
+                <div className="relative">
+                  <img src={user.avatar} alt={user.username} className="w-8 h-8 rounded-full object-cover grayscale group-hover:grayscale-0 transition-all" />
+                  <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-[#F2F0EA] rounded-full"></div>
+                </div>
+                <span className="text-sm font-medium text-gray-600 group-hover:text-gray-900">{user.username}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Active Call / Control Module - Docked at bottom */}
+      <div className="mt-2 pt-4 border-t border-gray-200/60">
+        <div className="bg-white rounded-[1.5rem] p-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-gray-100/50">
+            <div className="flex items-center gap-3 mb-4">
+                <div className="relative shrink-0">
+                   <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Jacob" className="w-10 h-10 rounded-full border-2 border-white bg-gray-100" alt="" />
+                   <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-gray-900 rounded-full border-2 border-white flex items-center justify-center text-white shadow-sm">
+                      {micMuted ? <MicOff size={10} /> : <Mic size={10} />}
+                   </div>
+                </div>
+                <div className="overflow-hidden min-w-0">
+                   <h4 className="text-sm font-bold text-gray-900 truncate">Animation Director...</h4>
+                   <p className="text-xs text-green-600 font-medium truncate flex items-center gap-1">
+                     <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
+                     23 listening
+                   </p>
+                </div>
+            </div>
+            
+            <div className="flex items-center justify-between gap-1">
+                 <button className="w-9 h-9 rounded-full bg-gray-50 hover:bg-gray-100 flex items-center justify-center text-gray-500 transition">
+                    <Smile size={18} />
+                 </button>
+                 
+                 <button 
+                   onClick={() => setMicMuted(!micMuted)}
+                   className={`w-9 h-9 rounded-full flex items-center justify-center transition duration-200
+                     ${micMuted ? 'bg-red-100 text-red-500' : 'bg-gray-50 hover:bg-gray-100 text-gray-500'}
+                   `}
+                 >
+                    {micMuted ? <MicOff size={18} /> : <Mic size={18} />}
+                 </button>
+
+                 <button 
+                   onClick={() => setUserAdded(!userAdded)}
+                   className={`w-9 h-9 rounded-full flex items-center justify-center transition duration-200
+                    ${userAdded ? 'bg-green-100 text-green-600' : 'bg-gray-50 hover:bg-gray-100 text-gray-500'}
+                   `}
+                 >
+                    <UserPlus size={18} />
+                 </button>
+
+                  <button 
+                    onClick={onLogout}
+                    className="w-9 h-9 rounded-full bg-red-50 hover:bg-red-100 flex items-center justify-center text-red-500 transition"
+                    title="Log out"
+                  >
+                    <LogOut size={18} />
+                 </button>
+            </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Sidebar;
