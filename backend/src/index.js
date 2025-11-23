@@ -1,0 +1,61 @@
+import express from 'express';
+import { createServer } from 'http';
+import { Server } from 'socket.io';
+import cors from 'cors';
+import { config } from './config/index.js';
+import authRoutes from './routes/auth.js';
+import chatRoutes from './routes/chat.js';
+import { setupSocketIO } from './config/socket.js';
+
+const app = express();
+const httpServer = createServer(app);
+const io = new Server(httpServer, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST']
+  }
+});
+
+// Middleware
+app.use(cors());
+app.use(express.json({ limit: '10mb' })); // Support base64 images
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    service: 'univibe-backend'
+  });
+});
+
+// API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/chat', chatRoutes);
+
+// Setup Socket.IO
+setupSocketIO(io);
+
+// Error handling middleware
+app.use((err, req, res, next) => {
+  console.error('Server error:', err);
+  res.status(500).json({ error: 'Internal server error' });
+});
+
+// Start server
+const PORT = config.port;
+httpServer.listen(PORT, () => {
+  console.log(`
+╔═══════════════════════════════════════════╗
+║                                           ║
+║   UniVibe Backend Server                  ║
+║                                           ║
+║   🚀 Server running on port ${PORT}         ║
+║   📝 Environment: ${config.nodeEnv}            ║
+║   🔌 WebSocket: Ready                     ║
+║                                           ║
+╚═══════════════════════════════════════════╝
+  `);
+});
+
+export { app, httpServer, io };
