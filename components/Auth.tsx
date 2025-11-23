@@ -1,41 +1,63 @@
 import React, { useState } from 'react';
 import { User } from '../types';
+import { authAPI } from '../services/api/index.js';
 
 interface AuthProps {
-  onLogin: (user: User) => void;
+  onLogin: (user: User, token: string) => void;
 }
 
 const Auth: React.FC<AuthProps> = ({ onLogin }) => {
   const [isRegister, setIsRegister] = useState(false);
   const [studentId, setStudentId] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setError('');
 
-    // Simulate network delay
-    setTimeout(() => {
-      const displayUsername = username || studentId;
-      const newUser: User = {
-        id: studentId || Date.now().toString(),
-        username: displayUsername,
-        handle: `@${displayUsername.toLowerCase().replace(/\s+/g, '')}`,
-        studentId: studentId,
-        email: email,
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${displayUsername}`,
+    try {
+      let response;
+
+      if (isRegister) {
+        // Register new user
+        response = await authAPI.register({
+          studentId,
+          email,
+          password,
+          nickname: username || studentId
+        });
+      } else {
+        // Login existing user
+        response = await authAPI.login(email || studentId, password);
+      }
+
+      const user: User = {
+        id: response.user.id,
+        username: response.user.nickname,
+        handle: response.user.handle || `@${response.user.nickname.toLowerCase().replace(/\s+/g, '')}`,
+        studentId: response.user.studentId,
+        email: response.user.email,
+        avatar: response.user.avatar,
         isOnline: true,
       };
-      onLogin(newUser);
+
+      onLogin(user, response.token);
+    } catch (err: any) {
+      console.error('Auth error:', err);
+      setError(err.response?.data?.error || 'Authentication failed. Please try again.');
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
   };
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-[#F3F0EA] relative overflow-hidden">
-      
+
       {/* Background Decorations */}
       <div className="absolute top-[-10%] left-[-10%] w-[40rem] h-[40rem] bg-green-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
       <div className="absolute top-[-10%] right-[-10%] w-[35rem] h-[35rem] bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
@@ -56,6 +78,12 @@ const Auth: React.FC<AuthProps> = ({ onLogin }) => {
           </p>
         </div>
 
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           {isRegister && (
              <div>
@@ -70,7 +98,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin }) => {
                 />
              </div>
           )}
-          
+
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1 ml-1">Student ID</label>
             <input
@@ -94,17 +122,18 @@ const Auth: React.FC<AuthProps> = ({ onLogin }) => {
               placeholder="you@university.edu"
             />
           </div>
-          
-          {!isRegister && (
-             <div>
-               <label className="block text-xs font-medium text-gray-700 mb-1 ml-1">Password</label>
-               <input
-                 type="password"
-                 defaultValue="password"
-                 className="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition-all"
-               />
-             </div>
-          )}
+
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1 ml-1">Password</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl bg-gray-50 border border-gray-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none transition-all"
+              placeholder="••••••••"
+            />
+          </div>
 
           <button
             type="submit"
@@ -128,7 +157,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin }) => {
               <span className="px-2 bg-[#FBFDFD] text-gray-400">Or continue with</span>
             </div>
           </div>
-          
+
           <button className="w-full py-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition flex items-center justify-center gap-2 text-gray-600 font-medium">
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path fill="#EA4335" d="M24 12.276c0-.85-.076-1.666-.217-2.453H12.276v4.64h6.576c-.283 1.486-1.13 2.742-2.406 3.596v2.99h3.895c2.28-2.097 3.596-5.185 3.596-8.773z" />
@@ -142,8 +171,11 @@ const Auth: React.FC<AuthProps> = ({ onLogin }) => {
 
         <p className="mt-8 text-center text-sm text-gray-500">
           {isRegister ? "Already have an account?" : "New to campus?"}{" "}
-          <button 
-            onClick={() => setIsRegister(!isRegister)} 
+          <button
+            onClick={() => {
+              setIsRegister(!isRegister);
+              setError('');
+            }}
             className="text-green-600 font-semibold hover:underline"
           >
             {isRegister ? "Sign In" : "Register"}

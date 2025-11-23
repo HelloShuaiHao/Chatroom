@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import ChatRoom from './components/ChatRoom';
@@ -11,6 +11,8 @@ import Settings from './components/Settings';
 import Auth from './components/Auth';
 import CreateModal from './components/CreateModal';
 import { RoomId, Room, User, Message, Club, Post } from './types';
+import socketService from './services/socket.js';
+import { authAPI } from './services/api/index.js';
 
 // --- Mock Users ---
 const USERS: User[] = [
@@ -133,14 +135,15 @@ const MOCK_MESSAGES: Record<string, Message[]> = {
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [authToken, setAuthToken] = useState<string | null>(null);
   const [currentView, setCurrentView] = useState<string>('dashboard');
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('all_rooms');
   const [selectedClub, setSelectedClub] = useState<Club | null>(null); // Track selected club for detail view
-  
+
   const [rooms, setRooms] = useState<Room[]>(INITIAL_ROOMS);
   const [clubs, setClubs] = useState<Club[]>(INITIAL_CLUBS);
-  const [messages, setMessages] = useState<Record<string, Message[]>>(MOCK_MESSAGES);
+  const [messages, setMessages] = useState<Record<string, Message[]>>({});
   const [dynamicRooms, setDynamicRooms] = useState<Room[]>([]);
 
   // Modal State
@@ -148,6 +151,18 @@ function App() {
   const [modalType, setModalType] = useState<'room' | 'club'>('room');
 
   const allRooms = [...rooms, ...dynamicRooms];
+
+  // Initialize WebSocket when user logs in
+  useEffect(() => {
+    if (user && authToken) {
+      console.log('Connecting to WebSocket with token:', authToken.substring(0, 20) + '...');
+      socketService.connect(authToken);
+
+      return () => {
+        socketService.disconnect();
+      };
+    }
+  }, [user, authToken]);
 
   const handleRoomSelect = (id: string) => {
     if (id === RoomId.SCHEDULE) {
@@ -283,10 +298,26 @@ function App() {
     }));
   };
 
+  const handleLoadMessages = (roomId: string, loadedMessages: Message[]) => {
+    setMessages(prev => ({
+      ...prev,
+      [roomId]: loadedMessages
+    }));
+  };
+
+  const handleLogin = (user: User, token: string) => {
+    setUser(user);
+    setAuthToken(token);
+  };
+
   const handleLogout = () => {
+    authAPI.logout();
+    socketService.disconnect();
     setUser(null);
+    setAuthToken(null);
     setCurrentView('dashboard');
     setActiveRoomId(null);
+    setMessages({});
   };
 
   const renderContent = () => {
@@ -295,11 +326,12 @@ function App() {
         const activeRoom = allRooms.find(r => r.id === activeRoomId);
         if (!activeRoom) return <div>Room not found</div>;
         return (
-          <ChatRoom 
-            room={activeRoom} 
-            currentUser={user!} 
+          <ChatRoom
+            room={activeRoom}
+            currentUser={user!}
             messages={messages[activeRoomId!] || []}
             onSendMessage={handleSendMessage}
+            onLoadMessages={handleLoadMessages}
             onBack={handleBackToDashboard}
           />
         );
@@ -328,7 +360,7 @@ function App() {
   };
 
   if (!user) {
-    return <Auth onLogin={(u) => setUser({...u, handle: `@${u.username.toLowerCase().replace(/\s/g, '')}`})} />;
+    return <Auth onLogin={handleLogin} />;
   }
 
   return (

@@ -14,6 +14,12 @@ RUN npm ci
 # Copy source code
 COPY . .
 
+# Set build-time environment variables for Vite
+ARG VITE_API_URL=http://localhost:13000
+ARG VITE_WS_URL=http://localhost:13000
+ENV VITE_API_URL=${VITE_API_URL}
+ENV VITE_WS_URL=${VITE_WS_URL}
+
 # Build for production
 RUN npm run build
 
