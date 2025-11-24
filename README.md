@@ -103,6 +103,7 @@ Charlie 暂无好友
 
 
 ---
+关于架构图，可以放在ppt里的展示图参考：docs/diagrams/image 文件夹。
 
 
 ### 1️⃣ 注册登录 只能使用university.edu的邮箱后缀
