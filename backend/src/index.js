@@ -8,6 +8,7 @@ import chatRoutes from './routes/chat.js';
 import clubRoutes from './routes/club.js';
 import friendRoutes from './routes/friend.js';
 import { setupSocketIO } from './config/socket.js';
+import { runMigrations } from './utils/migrate.js';
 
 const app = express();
 const httpServer = createServer(app);
@@ -48,8 +49,12 @@ app.use((err, req, res, next) => {
 
 // Start server
 const PORT = config.port;
-httpServer.listen(PORT, () => {
-  console.log(`
+
+// Run database migrations before starting server
+runMigrations()
+  .then(() => {
+    httpServer.listen(PORT, () => {
+      console.log(`
 ╔═══════════════════════════════════════════╗
 ║                                           ║
 ║   UniVibe Backend Server                  ║
@@ -59,7 +64,12 @@ httpServer.listen(PORT, () => {
 ║   🔌 WebSocket: Ready                     ║
 ║                                           ║
 ╚═══════════════════════════════════════════╝
-  `);
-});
+      `);
+    });
+  })
+  .catch((error) => {
+    console.error('Failed to start server due to migration error:', error);
+    process.exit(1);
+  });
 
 export { app, httpServer, io };

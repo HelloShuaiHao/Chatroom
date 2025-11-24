@@ -1,5 +1,15 @@
-import React from 'react';
-import { Bell, Heart, MessageCircle, UserPlus, Star } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Bell, Heart, MessageCircle, UserPlus, Star, Check, X } from 'lucide-react';
+import { friendAPI } from '../services/api/index.js';
+
+interface FriendRequest {
+  id: string;
+  nickname: string;
+  avatar: string;
+  handle: string;
+  studentId: string;
+  requestedAt: string;
+}
 
 interface NotificationData {
   id: number;
@@ -10,34 +20,175 @@ interface NotificationData {
   read: boolean;
 }
 
-const NOTIFICATIONS: NotificationData[] = [
+interface NotificationsProps {
+  onFriendAccepted?: () => void;
+}
+
+const MOCK_NOTIFICATIONS: NotificationData[] = [
   { id: 1, type: 'like', user: 'Theresa Webb', content: 'liked your message in Misfit Mafia', time: '2m ago', read: false },
   { id: 2, type: 'reply', user: 'Marvin McKinney', content: 'replied to you: "Absolutely!"', time: '15m ago', read: false },
-  { id: 3, type: 'follow', user: 'Jenny Wilson', content: 'started following you', time: '1h ago', read: true },
-  { id: 4, type: 'star', user: 'System', content: 'You reached Level 5 in Community Engagement!', time: '3h ago', read: true },
-  { id: 5, type: 'like', user: 'Arlene McCoy', content: 'liked your photo', time: '5h ago', read: true },
-  { id: 6, type: 'mention', user: 'Jacob Jones', content: 'mentioned you in Gaming', time: '1d ago', read: true },
+  { id: 3, type: 'star', user: 'System', content: 'You reached Level 5 in Community Engagement!', time: '3h ago', read: true },
 ];
 
-const Notifications: React.FC = () => {
+const Notifications: React.FC<NotificationsProps> = ({ onFriendAccepted }) => {
+  const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadFriendRequests();
+  }, []);
+
+  const loadFriendRequests = async () => {
+    try {
+      const data = await friendAPI.getPendingRequests();
+      setFriendRequests(data.requests || []);
+    } catch (error) {
+      console.error('Failed to load friend requests:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAccept = async (friendId: string) => {
+    try {
+      console.log('Accepting friend request from:', friendId);
+      await friendAPI.acceptRequest(friendId);
+      setFriendRequests(prev => prev.filter(req => req.id !== friendId));
+      console.log('Friend request accepted, calling onFriendAccepted callback');
+      // Notify parent to refresh friends list
+      if (onFriendAccepted) {
+        onFriendAccepted();
+      } else {
+        console.warn('onFriendAccepted callback not provided!');
+      }
+    } catch (error) {
+      console.error('Failed to accept friend request:', error);
+      alert('Failed to accept friend request');
+    }
+  };
+
+  const handleReject = async (friendId: string) => {
+    try {
+      await friendAPI.rejectRequest(friendId);
+      setFriendRequests(prev => prev.filter(req => req.id !== friendId));
+    } catch (error) {
+      console.error('Failed to reject friend request:', error);
+      alert('Failed to reject friend request');
+    }
+  };
+
+  const formatTime = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+
+    if (minutes < 60) return `${minutes}m ago`;
+    if (hours < 24) return `${hours}h ago`;
+    return `${days}d ago`;
+  };
+
+  const unreadCount = friendRequests.length + MOCK_NOTIFICATIONS.filter(n => !n.read).length;
+
   return (
     <div className="h-full overflow-y-auto px-8 py-6 animate-in fade-in duration-300">
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Notifications</h1>
-        <button className="text-sm font-medium text-green-600 hover:text-green-700">Mark all as read</button>
+        <div className="flex items-center gap-3">
+          <h1 className="text-3xl font-bold text-gray-900">Notifications</h1>
+          {unreadCount > 0 && (
+            <span className="px-3 py-1 bg-green-500 text-white text-sm font-bold rounded-full">
+              {unreadCount}
+            </span>
+          )}
+        </div>
+        {MOCK_NOTIFICATIONS.some(n => !n.read) && (
+          <button className="text-sm font-medium text-green-600 hover:text-green-700">
+            Mark all as read
+          </button>
+        )}
       </div>
 
-      <div className="space-y-4">
-        <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">New</h3>
-        {NOTIFICATIONS.filter(n => !n.read).map((notif) => (
-           <NotificationItem key={notif.id} notification={notif} />
-        ))}
+      {/* Friend Requests Section */}
+      {friendRequests.length > 0 && (
+        <div className="mb-8">
+          <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">
+            Friend Requests ({friendRequests.length})
+          </h3>
+          <div className="space-y-3">
+            {friendRequests.map((request) => (
+              <div
+                key={request.id}
+                className="bg-white rounded-2xl p-4 flex items-center gap-4 shadow-sm border border-gray-50 hover:shadow-md transition-shadow relative overflow-hidden"
+              >
+                <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-500" />
+                <img
+                  src={request.avatar}
+                  alt={request.nickname}
+                  className="w-12 h-12 rounded-full object-cover flex-shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-gray-800 font-semibold">{request.nickname}</p>
+                  <p className="text-xs text-gray-500">{request.handle}</p>
+                  <p className="text-xs text-gray-400 mt-1">{formatTime(request.requestedAt)}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleAccept(request.id)}
+                    className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition flex items-center gap-1 text-sm font-medium"
+                  >
+                    <Check size={16} />
+                    Accept
+                  </button>
+                  <button
+                    onClick={() => handleReject(request.id)}
+                    className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition flex items-center gap-1 text-sm font-medium"
+                  >
+                    <X size={16} />
+                    Reject
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
-        <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mt-8 mb-2">Earlier</h3>
-        {NOTIFICATIONS.filter(n => n.read).map((notif) => (
-           <NotificationItem key={notif.id} notification={notif} />
-        ))}
-      </div>
+      {/* Other Notifications */}
+      {MOCK_NOTIFICATIONS.filter(n => !n.read).length > 0 && (
+        <div className="mb-8">
+          <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">New</h3>
+          <div className="space-y-3">
+            {MOCK_NOTIFICATIONS.filter(n => !n.read).map((notif) => (
+              <NotificationItem key={notif.id} notification={notif} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {MOCK_NOTIFICATIONS.filter(n => n.read).length > 0 && (
+        <div>
+          <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Earlier</h3>
+          <div className="space-y-3">
+            {MOCK_NOTIFICATIONS.filter(n => n.read).map((notif) => (
+              <NotificationItem key={notif.id} notification={notif} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {loading && (
+        <div className="text-center py-8 text-gray-400">Loading...</div>
+      )}
+
+      {!loading && friendRequests.length === 0 && MOCK_NOTIFICATIONS.length === 0 && (
+        <div className="text-center py-12">
+          <Bell size={48} className="mx-auto mb-4 text-gray-300" />
+          <p className="text-gray-400">No notifications yet</p>
+        </div>
+      )}
     </div>
   );
 };
@@ -65,9 +216,6 @@ const NotificationItem: React.FC<{ notification: NotificationData }> = ({ notifi
         </p>
         <span className="text-xs text-gray-400 mt-1 block">{notification.time}</span>
       </div>
-      {notification.type === 'reply' && (
-         <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
-      )}
     </div>
   );
 };

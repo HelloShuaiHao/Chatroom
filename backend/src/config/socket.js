@@ -38,6 +38,9 @@ export const setupSocketIO = (io) => {
   io.on('connection', (socket) => {
     console.log(`✓ User connected: ${socket.userData.nickname} (${socket.userId})`);
 
+    // Join user's personal room for direct messages
+    socket.join(`user-${socket.userId}`);
+
     socket.emit('connected', {
       message: 'Connected to UniVibe server',
       user: socket.userData
@@ -91,7 +94,7 @@ export const setupSocketIO = (io) => {
     // Send message
     socket.on('send_message', async (data) => {
       try {
-        const { roomId, content, type = 'text', receiverId } = data;
+        const { roomId, content, type = 'text', receiverId: explicitReceiverId } = data;
 
         // Validate message
         if (!content || content.length === 0) {
@@ -115,11 +118,21 @@ export const setupSocketIO = (io) => {
           }
         }
 
+        // Determine if this is a DM or room message
+        let finalReceiverId = explicitReceiverId;
+        let finalRoomId = roomId;
+
+        // Handle DM room format: dm-{userId}
+        if (roomId && roomId.startsWith('dm-')) {
+          finalReceiverId = roomId.substring(3); // Extract userId from "dm-{userId}"
+          finalRoomId = null; // DMs don't use roomId in database
+        }
+
         // Save message to database
         const message = await saveMessage({
           senderId: socket.userId,
-          receiverId: receiverId || null,
-          roomId: roomId || null,
+          receiverId: finalReceiverId || null,
+          roomId: finalRoomId || null,
           messageType: type,
           content
         });
@@ -135,18 +148,18 @@ export const setupSocketIO = (io) => {
         };
 
         // Broadcast to room or send to specific user
-        if (roomId) {
-          io.to(roomId).emit('new_message', messageData);
-        } else if (receiverId) {
-          // Direct message - find receiver's socket
-          const receiverSockets = await io.in(`user-${receiverId}`).fetchSockets();
-          receiverSockets.forEach(s => s.emit('new_message', messageData));
+        if (finalRoomId) {
+          // Room message
+          io.to(finalRoomId).emit('new_message', messageData);
+        } else if (finalReceiverId) {
+          // Direct message - send to both sender and receiver
+          io.to(`user-${finalReceiverId}`).emit('new_message', messageData);
           socket.emit('new_message', messageData);
         }
 
         socket.emit('message_sent', { messageId: message.id });
 
-        console.log(`Message sent in ${roomId || 'DM'}: ${content.substring(0, 50)}...`);
+        console.log(`Message sent ${finalRoomId ? `in room ${finalRoomId}` : `to user ${finalReceiverId}`}`);
       } catch (error) {
         console.error('Send message error:', error);
         socket.emit('message_error', { error: 'Failed to send message' });

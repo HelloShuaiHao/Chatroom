@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import ChatRoom from './components/ChatRoom';
@@ -152,6 +152,7 @@ function App() {
   // Friends state
   const [friends, setFriends] = useState<User[]>([]);
   const [isAddFriendModalOpen, setIsAddFriendModalOpen] = useState(false);
+  const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -176,6 +177,7 @@ function App() {
     if (user && authToken) {
       loadClubs();
       loadFriends();
+      loadPendingRequestsCount();
     }
   }, [user, authToken]);
 
@@ -190,8 +192,9 @@ function App() {
     }
   };
 
-  const loadFriends = async () => {
+  const loadFriends = useCallback(async () => {
     try {
+      console.log('Loading friends...');
       const data = await friendAPI.getFriends();
       if (data.friends) {
         // Convert API response to User type
@@ -204,12 +207,28 @@ function App() {
           email: f.email,
           isOnline: f.isOnline || false
         }));
+        console.log('Friends loaded:', friendUsers.length, 'friends');
         setFriends(friendUsers);
       }
     } catch (error) {
       console.error('Failed to load friends:', error);
     }
-  };
+  }, []);
+
+  const loadPendingRequestsCount = useCallback(async () => {
+    try {
+      const data = await friendAPI.getPendingRequests();
+      setPendingRequestsCount(data.requests?.length || 0);
+    } catch (error) {
+      console.error('Failed to load pending requests count:', error);
+    }
+  }, []);
+
+  const handleFriendAccepted = useCallback(() => {
+    console.log('onFriendAccepted callback triggered, refreshing friends...');
+    loadFriends();
+    loadPendingRequestsCount();
+  }, [loadFriends, loadPendingRequestsCount]);
 
   const handleRoomSelect = (id: string) => {
     if (id === RoomId.SCHEDULE) {
@@ -420,7 +439,7 @@ function App() {
       case 'clubs':
         return <Clubs clubs={clubs} onClubClick={handleClubSelect} onCreateClick={() => handleCreateTrigger('club')} />;
       case 'notifications':
-        return <Notifications />;
+        return <Notifications onFriendAccepted={handleFriendAccepted} />;
       case 'settings':
         return <Settings onEditProfile={handleEditProfile} onLogout={handleLogout} />;
       case 'profile':
@@ -451,6 +470,7 @@ function App() {
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={toggleSidebarCollapse}
         onAddFriend={() => setIsAddFriendModalOpen(true)}
+        notificationCount={pendingRequestsCount}
       />
 
       <main className="flex-1 h-full py-4 pr-4 relative flex flex-col">

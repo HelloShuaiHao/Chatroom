@@ -43,13 +43,23 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
   useEffect(() => {
     const roomId = room.id;
 
-    // Join the room via WebSocket
-    socketService.joinRoom(roomId);
+    // Join the room via WebSocket (for group rooms only, not DMs)
+    if (!roomId.startsWith('dm-')) {
+      socketService.joinRoom(roomId);
+    }
 
     // Load message history from API
     const loadHistory = async () => {
       try {
-        const data = await chatAPI.getRoomMessages(roomId, 50);
+        let data;
+        // Check if this is a DM or room chat
+        if (roomId.startsWith('dm-')) {
+          const userId = roomId.substring(3); // Extract userId from "dm-{userId}"
+          data = await chatAPI.getDirectMessages(userId, 50);
+        } else {
+          data = await chatAPI.getRoomMessages(roomId, 50);
+        }
+
         if (data.messages && data.messages.length > 0) {
           // Load all messages at once instead of one by one
           onLoadMessages(roomId, data.messages);
@@ -107,7 +117,9 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
 
     // Cleanup on unmount
     return () => {
-      socketService.leaveRoom(roomId);
+      if (!roomId.startsWith('dm-')) {
+        socketService.leaveRoom(roomId);
+      }
       socketService.off('new_message', handleNewMessage);
       socketService.off('user_typing', handleUserTyping);
       socketService.off('user_stopped_typing', handleUserStoppedTyping);

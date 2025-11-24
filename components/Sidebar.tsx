@@ -16,6 +16,7 @@ interface SidebarProps {
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   onAddFriend?: () => void;
+  notificationCount?: number;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
@@ -30,7 +31,8 @@ const Sidebar: React.FC<SidebarProps> = ({
   onCreateClub,
   isCollapsed = false,
   onToggleCollapse,
-  onAddFriend
+  onAddFriend,
+  notificationCount = 0
 }) => {
 
   const [micMuted, setMicMuted] = useState(false);
@@ -84,11 +86,13 @@ const Sidebar: React.FC<SidebarProps> = ({
         <div className="space-y-1 mb-10">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
+            const showNotificationBadge = item.id === 'notifications' && notificationCount > 0;
+
             return (
               <button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
-                className={`w-full flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'} px-4 py-3 rounded-2xl transition-all duration-200 group
+                className={`w-full flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'} px-4 py-3 rounded-2xl transition-all duration-200 group relative
                   ${isActive
                     ? 'bg-[#E5E2D9] text-gray-900 font-semibold shadow-sm'
                     : 'text-gray-600 hover:bg-[#EBE8DF] hover:text-gray-900'
@@ -97,16 +101,26 @@ const Sidebar: React.FC<SidebarProps> = ({
                 title={isCollapsed ? item.label : undefined}
               >
                 {isCollapsed ? (
-                  <span className={`${isActive ? 'text-gray-900' : 'text-gray-500'}`}>
-                    {item.icon}
-                  </span>
+                  <div className="relative">
+                    <span className={`${isActive ? 'text-gray-900' : 'text-gray-500'}`}>
+                      {item.icon}
+                    </span>
+                    {showNotificationBadge && (
+                      <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                    )}
+                  </div>
                 ) : (
                   <>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 relative">
                       <span className={`${isActive ? 'text-gray-900' : 'text-gray-500'}`}>
                         {item.icon}
                       </span>
                       <span>{item.label}</span>
+                      {showNotificationBadge && (
+                        <span className="ml-auto px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
+                          {notificationCount}
+                        </span>
+                      )}
                     </div>
                     {item.action && (
                       <div
