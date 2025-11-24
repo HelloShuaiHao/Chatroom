@@ -1,0 +1,73 @@
+erDiagram
+    USER ||--o{ CHAT : sends
+    USER ||--o{ CHAT : receives
+    USER ||--o{ GROUP_MEMBER : joins
+    USER ||--o{ FRIEND : has
+    USER ||--o{ FRIEND_REQUEST : sends
+    USER ||--o{ FRIEND_REQUEST : receives
+    USER ||--o{ CLUB_MEMBER : joins
+    CLUB ||--o{ CLUB_MEMBER : has
+
+    USER {
+        char(36) id PK
+        varchar(50) student_id UK "Student ID"
+        varchar(255) email UK "Email address"
+        varchar(255) password_hash "BCrypt hash"
+        varchar(100) nickname "Display name"
+        text avatar_url "Avatar URL"
+        json interests "User interests"
+        varchar(50) oauth_provider "google/null"
+        varchar(255) oauth_id "OAuth user ID"
+        timestamp created_at "Registration time"
+    }
+
+    CHAT {
+        char(36) id PK
+        char(36) sender_id FK
+        char(36) receiver_id FK "NULL for room messages"
+        varchar(50) room_id "music/running/gaming"
+        enum message_type "text/image/emoji"
+        mediumtext content "Message content"
+        timestamp sent_at "Send timestamp"
+    }
+
+    GROUP_MEMBER {
+        int id PK
+        varchar(50) room_id "Room identifier"
+        char(36) user_id FK
+        timestamp joined_at "Join timestamp"
+    }
+
+    FRIEND {
+        int id PK
+        char(36) user_id FK "User A"
+        char(36) friend_id FK "User B"
+        timestamp created_at "Friendship start"
+    }
+
+    FRIEND_REQUEST {
+        int id PK
+        char(36) sender_id FK "Request sender"
+        char(36) receiver_id FK "Request receiver"
+        enum status "pending/accepted/rejected"
+        timestamp created_at "Request time"
+        timestamp updated_at "Status update time"
+    }
+
+    CLUB {
+        int id PK
+        varchar(100) name UK "Club name"
+        text description "Club description"
+        varchar(50) category "Club category"
+        text cover_image "Cover image URL"
+        int member_count "Current members"
+        timestamp created_at "Creation time"
+    }
+
+    CLUB_MEMBER {
+        int id PK
+        int club_id FK
+        char(36) user_id FK
+        enum role "admin/member"
+        timestamp joined_at "Join timestamp"
+    }
