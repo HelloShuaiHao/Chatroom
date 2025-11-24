@@ -14,6 +14,13 @@ export const sendFriendRequest = async (userId, friendId) => {
       throw new Error('Already friends');
     } else if (friendship.status === 'pending') {
       throw new Error('Friend request already pending');
+    } else if (friendship.status === 'rejected') {
+      // If previously rejected, update the status back to pending
+      await db.execute(
+        'UPDATE friend SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)',
+        ['pending', userId, friendId, friendId, userId]
+      );
+      return { success: true, message: 'Friend request sent', requestId: userId };
     }
   }
 
@@ -22,8 +29,8 @@ export const sendFriendRequest = async (userId, friendId) => {
     VALUES (?, ?, 'pending')
   `;
 
-  await db.execute(query, [userId, friendId]);
-  return { success: true, message: 'Friend request sent' };
+  const [result] = await db.execute(query, [userId, friendId]);
+  return { success: true, message: 'Friend request sent', requestId: userId };
 };
 
 // Accept a friend request
@@ -86,10 +93,10 @@ export const getFriends = async (userId) => {
       (f.user_id = ? AND f.friend_id = u.id) OR
       (f.friend_id = ? AND f.user_id = u.id)
     )
-    WHERE f.status = 'accepted'
+    WHERE f.status = 'accepted' AND u.id != ?
   `;
 
-  const [rows] = await db.execute(query, [userId, userId]);
+  const [rows] = await db.execute(query, [userId, userId, userId]);
   return rows.map(user => ({
     id: user.id,
     studentId: user.student_id,
@@ -149,24 +156,55 @@ export const getSentRequests = async (userId) => {
 // Search users to add as friends
 export const searchUsers = async (userId, searchQuery) => {
   const query = `
-    SELECT u.id, u.student_id, u.email, u.nickname, u.avatar_url
+    SELECT
+      u.id,
+      u.student_id,
+      u.email,
+      u.nickname,
+      u.avatar_url,
+      f.status as friendship_status,
+      f.user_id as request_sender_id
     FROM user u
+    LEFT JOIN friend f ON (
+      (f.user_id = ? AND f.friend_id = u.id) OR
+      (f.friend_id = ? AND f.user_id = u.id)
+    )
     WHERE u.id != ?
     AND (u.nickname LIKE ? OR u.email LIKE ? OR u.student_id LIKE ?)
     LIMIT 20
   `;
 
   const searchPattern = `%${searchQuery}%`;
-  const [rows] = await db.execute(query, [userId, searchPattern, searchPattern, searchPattern]);
+  console.log('🔍 Searching users:', { userId, searchQuery });
+  const [rows] = await db.execute(query, [userId, userId, userId, searchPattern, searchPattern, searchPattern]);
+  console.log('🔍 Found', rows.length, 'users');
 
-  return rows.map(user => ({
-    id: user.id,
-    studentId: user.student_id,
-    email: user.email,
-    nickname: user.nickname,
-    avatar: user.avatar_url,
-    handle: `@${user.nickname.toLowerCase().replace(/\s+/g, '')}`
-  }));
+  return rows.map(user => {
+    let friendshipStatus = 'none';
+
+    if (user.friendship_status === 'accepted') {
+      friendshipStatus = 'friends';
+    } else if (user.friendship_status === 'pending') {
+      // Check if current user sent the request or received it
+      if (user.request_sender_id === userId) {
+        friendshipStatus = 'request_sent';
+      } else {
+        friendshipStatus = 'request_received';
+      }
+    } else if (user.friendship_status === 'rejected') {
+      friendshipStatus = 'rejected';
+    }
+
+    return {
+      id: user.id,
+      studentId: user.student_id,
+      email: user.email,
+      nickname: user.nickname,
+      avatar: user.avatar_url,
+      handle: `@${user.nickname.toLowerCase().replace(/\s+/g, '')}`,
+      friendshipStatus
+    };
+  });
 };
 
 // Check friendship status between two users

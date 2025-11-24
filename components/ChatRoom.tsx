@@ -72,9 +72,22 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
 
     // Listen for new messages
     const handleNewMessage = (msg: Message) => {
+      console.log('📨 Received new message:', {
+        id: msg.id,
+        type: msg.type,
+        from: msg.senderName,
+        senderId: msg.senderId,
+        currentUserId: currentUser.id,
+        roomId: roomId,
+        willDisplay: msg.senderId !== currentUser.id
+      });
+
       // Only add if not from current user (to avoid duplicates)
       if (msg.senderId !== currentUser.id) {
+        console.log('✅ Adding message to chat');
         onSendMessage(msg);
+      } else {
+        console.log('⏭️  Skipping own message (already displayed locally)');
       }
     };
 
@@ -109,11 +122,22 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
       }
     };
 
+    const handleMessageError = (data: { error: string, code?: string }) => {
+      console.error('Message error:', data);
+      if (data.code === 'NOT_FRIENDS') {
+        alert('You can only send messages to friends. This person is no longer your friend.');
+        onBack(); // Return to previous screen
+      } else {
+        alert(`Failed to send message: ${data.error}`);
+      }
+    };
+
     socketService.on('new_message', handleNewMessage);
     socketService.on('user_typing', handleUserTyping);
     socketService.on('user_stopped_typing', handleUserStoppedTyping);
     socketService.on('user_joined', handleUserJoined);
     socketService.on('user_left', handleUserLeft);
+    socketService.on('message_error', handleMessageError);
 
     // Cleanup on unmount
     return () => {
@@ -125,6 +149,7 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
       socketService.off('user_stopped_typing', handleUserStoppedTyping);
       socketService.off('user_joined', handleUserJoined);
       socketService.off('user_left', handleUserLeft);
+      socketService.off('message_error', handleMessageError);
     };
   }, [room.id, currentUser.id, currentUser.username]);
 
@@ -150,8 +175,11 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
     // Add to local state immediately for instant feedback
     onSendMessage(userMsg);
 
+    // Extract receiverId if this is a DM
+    const receiverId = room.id.startsWith('dm-') ? room.id.substring(3) : null;
+
     // Send via WebSocket to backend
-    socketService.sendMessage(room.id, inputText, 'text');
+    socketService.sendMessage(room.id, inputText, 'text', receiverId);
 
     // Stop typing indicator
     socketService.stopTyping(room.id);
@@ -241,30 +269,90 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Check file size (max 2MB)
-    if (file.size > 2 * 1024 * 1024) {
-      alert('Image too large. Max size is 2MB.');
+    // Check file size (max 5MB before compression)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Image too large. Max size is 5MB.');
       return;
     }
 
-    // Convert to base64 and send
+    // Compress and convert image to base64
     const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = reader.result as string;
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        // Create canvas for compression
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
 
-      const imageMsg: Message = {
-        id: Date.now().toString(),
-        senderId: currentUser.id,
-        senderName: currentUser.username,
-        senderAvatar: currentUser.avatar,
-        content: base64,
-        timestamp: Date.now(),
-        type: 'image',
+        // Calculate new dimensions (max 1200px width/height)
+        let width = img.width;
+        let height = img.height;
+        const maxDimension = 1200;
+
+        if (width > maxDimension || height > maxDimension) {
+          if (width > height) {
+            height = (height / width) * maxDimension;
+            width = maxDimension;
+          } else {
+            width = (width / height) * maxDimension;
+            height = maxDimension;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        // Draw and compress
+        ctx?.drawImage(img, 0, 0, width, height);
+
+        // Convert to base64 with quality compression (0.7 = 70% quality)
+        const base64 = canvas.toDataURL('image/jpeg', 0.7);
+
+        // Check final size (base64 should be under 1MB for WebSocket)
+        const sizeInMB = (base64.length * 0.75) / (1024 * 1024);
+        console.log(`📸 Compressed image size: ${sizeInMB.toFixed(2)}MB`);
+
+        if (sizeInMB > 1.5) {
+          alert('Image still too large after compression. Please try a smaller image.');
+          return;
+        }
+
+        const imageMsg: Message = {
+          id: Date.now().toString(),
+          senderId: currentUser.id,
+          senderName: currentUser.username,
+          senderAvatar: currentUser.avatar,
+          content: base64,
+          timestamp: Date.now(),
+          type: 'image',
+        };
+
+        console.log('📤 Sending image message:', {
+          id: imageMsg.id,
+          roomId: room.id,
+          sizeInMB: sizeInMB.toFixed(2),
+          isDM: room.id.startsWith('dm-')
+        });
+
+        onSendMessage(imageMsg);
+
+        // Extract receiverId if this is a DM
+        const receiverId = room.id.startsWith('dm-') ? room.id.substring(3) : null;
+        console.log('🔌 Emitting via WebSocket:', { roomId: room.id, receiverId });
+        socketService.sendMessage(room.id, base64, 'image', receiverId);
       };
 
-      onSendMessage(imageMsg);
-      socketService.sendMessage(room.id, base64, 'image');
+      img.onerror = () => {
+        alert('Failed to load image. Please try another file.');
+      };
+
+      img.src = event.target?.result as string;
     };
+
+    reader.onerror = () => {
+      alert('Failed to read file. Please try again.');
+    };
+
     reader.readAsDataURL(file);
 
     setIsAttaching(false);

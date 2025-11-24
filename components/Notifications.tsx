@@ -23,6 +23,7 @@ interface NotificationData {
 
 interface NotificationsProps {
   onFriendAccepted?: () => void;
+  onFriendRequestReceived?: () => void;
 }
 
 const MOCK_NOTIFICATIONS: NotificationData[] = [
@@ -31,24 +32,62 @@ const MOCK_NOTIFICATIONS: NotificationData[] = [
   { id: 3, type: 'star', user: 'System', content: 'You reached Level 5 in Community Engagement!', time: '3h ago', read: true },
 ];
 
-const Notifications: React.FC<NotificationsProps> = ({ onFriendAccepted }) => {
+const Notifications: React.FC<NotificationsProps> = ({ onFriendAccepted, onFriendRequestReceived }) => {
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Load friend requests when component mounts or becomes visible
   useEffect(() => {
     loadFriendRequests();
+  }, []);
 
+  useEffect(() => {
     // Listen for real-time friend requests
-    const handleNewFriendRequest = (data: FriendRequest) => {
-      console.log('📨 Real-time friend request received:', data);
-      setFriendRequests(prev => [data, ...prev]);
+    const handleNewFriendRequest = (data: any) => {
+      console.log('📨 Real-time friend request received in Notifications:', data);
+      console.log('📨 Current friendRequests state:', friendRequests);
+
+      // Backend sends the request data directly (not wrapped in 'sender')
+      const friendRequest: FriendRequest = {
+        id: data.id,
+        nickname: data.nickname,
+        avatar: data.avatar,
+        handle: data.handle,
+        studentId: data.studentId,
+        requestedAt: data.requestedAt
+      };
+
+      console.log('📨 Created friendRequest object:', friendRequest);
+
+      setFriendRequests(prev => {
+        console.log('📨 Previous state:', prev);
+        // Prevent duplicates
+        const exists = prev.some(req => req.id === friendRequest.id);
+        console.log('📨 Duplicate check - exists?', exists);
+        if (exists) {
+          console.log('📨 Request already exists, not adding');
+          return prev;
+        }
+        const newState = [friendRequest, ...prev];
+        console.log('📨 New state:', newState);
+        return newState;
+      });
+
+      // Notify parent component to update the badge count
+      if (onFriendRequestReceived) {
+        console.log('📨 Calling onFriendRequestReceived callback');
+        onFriendRequestReceived();
+      }
     };
 
+    console.log('📨 Setting up WebSocket listener for friend_request_received');
     socketService.on('friend_request_received', handleNewFriendRequest);
 
     return () => {
+      console.log('📨 Cleaning up WebSocket listener');
       socketService.off('friend_request_received', handleNewFriendRequest);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadFriendRequests = async () => {

@@ -45,6 +45,28 @@ export const runMigrations = async () => {
       console.log('✅ Friend table already exists');
     }
 
+    // Check and update chat.content column type
+    const [chatColumns] = await db.execute(`
+      SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH
+      FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'chat'
+      AND COLUMN_NAME = 'content'
+    `);
+
+    if (chatColumns.length > 0) {
+      const columnType = chatColumns[0].DATA_TYPE;
+      if (columnType === 'text') {
+        console.log('📦 Upgrading chat.content from TEXT to MEDIUMTEXT...');
+        await db.execute(`
+          ALTER TABLE chat MODIFY COLUMN content MEDIUMTEXT NOT NULL COMMENT 'MEDIUMTEXT supports up to 16MB for base64 images'
+        `);
+        console.log('✅ Chat table upgraded successfully');
+      } else {
+        console.log('✅ Chat.content already using MEDIUMTEXT or larger');
+      }
+    }
+
     console.log('✅ Database schema check complete');
   } catch (error) {
     console.error('❌ Migration error:', error);

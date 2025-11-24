@@ -16,7 +16,10 @@ const io = new Server(httpServer, {
   cors: {
     origin: '*',
     methods: ['GET', 'POST']
-  }
+  },
+  maxHttpBufferSize: 2e6, // 2MB max payload size for WebSocket
+  pingTimeout: 60000,      // 60 seconds
+  pingInterval: 25000      // 25 seconds
 });
 
 // Middleware

@@ -138,6 +138,7 @@ const MOCK_MESSAGES: Record<string, Message[]> = {
 function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authToken, setAuthToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true); // Add loading state for auto-login
   const [currentView, setCurrentView] = useState<string>('dashboard');
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('all_rooms');
@@ -160,33 +161,106 @@ function App() {
 
   const allRooms = [...rooms, ...dynamicRooms];
 
+  // Auto-login on page load if token exists
+  useEffect(() => {
+    const autoLogin = async () => {
+      const token = localStorage.getItem('auth_token');
+      console.log('🔍 Checking for stored token:', token ? 'Found' : 'Not found');
+
+      if (token) {
+        try {
+          console.log('🔑 Token exists, attempting auto-login...');
+          // Verify token and get user profile
+          const response = await authAPI.getProfile();
+          console.log('✅ getProfile response:', response);
+
+          const userData: User = {
+            id: response.id,
+            username: response.nickname,
+            handle: response.handle || `@${response.nickname.toLowerCase().replace(/\s+/g, '')}`,
+            studentId: response.studentId,
+            email: response.email,
+            avatar: response.avatar,
+            isOnline: true,
+          };
+          setUser(userData);
+          setAuthToken(token);
+          console.log('✅ Auto-login successful:', userData.username);
+        } catch (error) {
+          console.error('❌ Auto-login failed:', error);
+          console.error('Error details:', error.response?.data || error.message);
+          // Token is invalid, clear it
+          localStorage.removeItem('auth_token');
+        }
+      } else {
+        console.log('ℹ️ No token found, user needs to login');
+      }
+      setIsLoading(false);
+    };
+
+    autoLogin();
+  }, []);
+
+  // Cross-tab synchronization: listen for storage changes
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      // Logout event from another tab
+      if (e.key === 'logout_event') {
+        console.log('Logout detected from another tab');
+        handleLogout();
+      }
+      // Token removed from another tab
+      else if (e.key === 'auth_token' && !e.newValue && user) {
+        console.log('Token removed from another tab');
+        handleLogout();
+      }
+      // Token changed from another tab (different account login)
+      else if (e.key === 'auth_token' && e.newValue && e.oldValue && e.newValue !== e.oldValue) {
+        console.log('Different account logged in from another tab');
+        alert('账号已在其他窗口更改，页面将刷新');
+        window.location.reload();
+      }
+      // New login from another tab
+      else if (e.key === 'auth_event' && !user) {
+        console.log('Login detected from another tab');
+        window.location.reload();
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [user]);
+
   // Initialize WebSocket when user logs in
   useEffect(() => {
     if (user && authToken) {
       console.log('Connecting to WebSocket with token:', authToken.substring(0, 20) + '...');
       socketService.connect(authToken);
 
-      // Listen for friend request notifications
-      socketService.on('friend_request_received', (data) => {
+      // Listen for friend request notifications (update badge count)
+      const handleFriendRequestReceived = (data: any) => {
         console.log('📨 Received friend request:', data);
         loadPendingRequestsCount();
-        // Optionally show a toast notification
-      });
+      };
 
       // Listen for friend acceptance notifications
-      socketService.on('friend_accepted', (data) => {
+      const handleFriendAcceptedWS = (data: any) => {
         console.log('✅ Friend request accepted:', data);
         loadFriends();
         loadPendingRequestsCount();
-      });
+      };
+
+      socketService.on('friend_request_received', handleFriendRequestReceived);
+      socketService.on('friend_accepted', handleFriendAcceptedWS);
 
       return () => {
-        socketService.off('friend_request_received');
-        socketService.off('friend_accepted');
+        socketService.off('friend_request_received', handleFriendRequestReceived);
+        socketService.off('friend_accepted', handleFriendAcceptedWS);
         socketService.disconnect();
       };
     }
-  }, [user, authToken, loadFriends, loadPendingRequestsCount]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, authToken]);
 
   // Load clubs when user logs in
   useEffect(() => {
@@ -468,7 +542,7 @@ function App() {
       case 'clubs':
         return <Clubs clubs={clubs} onClubClick={handleClubSelect} onCreateClick={() => handleCreateTrigger('club')} />;
       case 'notifications':
-        return <Notifications onFriendAccepted={handleFriendAccepted} />;
+        return <Notifications onFriendAccepted={handleFriendAccepted} onFriendRequestReceived={loadPendingRequestsCount} />;
       case 'settings':
         return <Settings onEditProfile={handleEditProfile} onLogout={handleLogout} />;
       case 'profile':
@@ -478,6 +552,18 @@ function App() {
         return <Dashboard rooms={rooms} onRoomSelect={handleRoomSelect} onCreateRoom={() => handleCreateTrigger('room')} />;
     }
   };
+
+  // Show loading spinner while checking for existing session
+  if (isLoading) {
+    return (
+      <div className="flex h-screen w-screen bg-[#F2F0EA] items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-gray-200 border-t-green-500 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600 font-medium">Loading UniVibe...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!user) {
     return <Auth onLogin={handleLogin} />;
@@ -489,7 +575,7 @@ function App() {
       <Sidebar
         currentUser={user}
         starredUsers={friends.slice(0, 5)}
-        onlineUsers={friends.filter(f => f.isOnline)}
+        onlineUsers={friends}
         activeTab={activeTab}
         onTabChange={handleTabChange}
         onUserSelect={handleUserSelect}
@@ -520,6 +606,7 @@ function App() {
         isOpen={isAddFriendModalOpen}
         onClose={() => setIsAddFriendModalOpen(false)}
         onFriendAdded={loadFriends}
+        currentUserId={user?.id}
       />
     </div>
   );

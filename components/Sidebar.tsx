@@ -203,10 +203,10 @@ const Sidebar: React.FC<SidebarProps> = ({
                           onRemoveFriend(user.id);
                         }
                       }}
-                      className="opacity-0 group-hover:opacity-100 w-6 h-6 rounded-full bg-red-50 hover:bg-red-100 flex items-center justify-center text-red-500 transition"
+                      className="opacity-50 group-hover:opacity-100 w-6 h-6 rounded-full bg-red-50 hover:bg-red-100 flex items-center justify-center text-red-500 transition-all"
                       title="Remove friend"
                     >
-                      <X size={12} />
+                      <X size={14} />
                     </button>
                   )}
                 </div>

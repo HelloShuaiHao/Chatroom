@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config/index.js';
 import { saveMessage, joinRoom, leaveRoom } from '../models/Chat.js';
 import { findUserById } from '../models/User.js';
+import { getFriendshipStatus } from '../models/Friend.js';
 
 export const setupSocketIO = (io) => {
   // Socket.io authentication middleware
@@ -126,6 +127,15 @@ export const setupSocketIO = (io) => {
         if (roomId && roomId.startsWith('dm-')) {
           finalReceiverId = roomId.substring(3); // Extract userId from "dm-{userId}"
           finalRoomId = null; // DMs don't use roomId in database
+
+          // Check if users are friends before allowing DM
+          const friendshipStatus = await getFriendshipStatus(socket.userId, finalReceiverId);
+          if (friendshipStatus !== 'friends') {
+            return socket.emit('message_error', {
+              error: 'You can only send messages to friends',
+              code: 'NOT_FRIENDS'
+            });
+          }
         }
 
         // Save message to database
@@ -150,19 +160,37 @@ export const setupSocketIO = (io) => {
         // Broadcast to room or send to specific user
         if (finalRoomId) {
           // Room message
+          console.log(`📢 Broadcasting to room ${finalRoomId}:`, {
+            messageId: message.id,
+            type: message.message_type,
+            sender: socket.userData.nickname,
+            senderId: socket.userId
+          });
           io.to(finalRoomId).emit('new_message', messageData);
         } else if (finalReceiverId) {
           // Direct message - send to both sender and receiver
+          console.log(`📨 Sending DM:`, {
+            messageId: message.id,
+            type: message.message_type,
+            from: socket.userData.nickname,
+            fromId: socket.userId,
+            toId: finalReceiverId
+          });
           io.to(`user-${finalReceiverId}`).emit('new_message', messageData);
           socket.emit('new_message', messageData);
         }
 
         socket.emit('message_sent', { messageId: message.id });
 
-        console.log(`Message sent ${finalRoomId ? `in room ${finalRoomId}` : `to user ${finalReceiverId}`}`);
+        console.log(`✅ Message sent ${finalRoomId ? `in room ${finalRoomId}` : `to user ${finalReceiverId}`}`);
       } catch (error) {
         console.error('Send message error:', error);
-        socket.emit('message_error', { error: 'Failed to send message' });
+        console.error('Error stack:', error.stack);
+        console.error('Message data:', { roomId, type, contentLength: content?.length, receiverId: explicitReceiverId });
+        socket.emit('message_error', {
+          error: 'Failed to send message',
+          details: error.message
+        });
       }
     });
 

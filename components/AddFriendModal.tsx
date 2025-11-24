@@ -9,15 +9,17 @@ interface User {
   handle: string;
   studentId: string;
   email: string;
+  friendshipStatus?: string;
 }
 
 interface AddFriendModalProps {
   isOpen: boolean;
   onClose: () => void;
   onFriendAdded: () => void;
+  currentUserId?: string;
 }
 
-const AddFriendModal: React.FC<AddFriendModalProps> = ({ isOpen, onClose, onFriendAdded }) => {
+const AddFriendModal: React.FC<AddFriendModalProps> = ({ isOpen, onClose, onFriendAdded, currentUserId }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
@@ -35,8 +37,10 @@ const AddFriendModal: React.FC<AddFriendModalProps> = ({ isOpen, onClose, onFrie
 
     try {
       const data = await friendAPI.searchUsers(searchQuery);
-      setSearchResults(data.users || []);
-      if (data.users.length === 0) {
+      // Filter out current user from results
+      const filteredUsers = (data.users || []).filter(u => u.id !== currentUserId);
+      setSearchResults(filteredUsers);
+      if (filteredUsers.length === 0) {
         setError('No users found');
       }
     } catch (err) {
@@ -139,11 +143,30 @@ const AddFriendModal: React.FC<AddFriendModalProps> = ({ isOpen, onClose, onFrie
                   </div>
                 </div>
 
-                {sentRequests.has(user.id) ? (
+                {/* Show different UI based on friendship status */}
+                {user.friendshipStatus === 'friends' ? (
+                  <div className="flex items-center gap-2 text-green-600">
+                    <Check size={18} />
+                    <span className="text-sm font-medium">Already Friends</span>
+                  </div>
+                ) : user.friendshipStatus === 'request_sent' || sentRequests.has(user.id) ? (
                   <div className="flex items-center gap-2 text-gray-500">
                     <Clock size={18} />
-                    <span className="text-sm">Request sent</span>
+                    <span className="text-sm">Request Sent</span>
                   </div>
+                ) : user.friendshipStatus === 'request_received' ? (
+                  <div className="flex items-center gap-2 text-blue-600">
+                    <Clock size={18} />
+                    <span className="text-sm">Request Received</span>
+                  </div>
+                ) : user.friendshipStatus === 'rejected' ? (
+                  <button
+                    onClick={() => handleSendRequest(user.id)}
+                    className="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition flex items-center gap-2 font-medium"
+                  >
+                    <UserPlus size={18} />
+                    Resend Request
+                  </button>
                 ) : (
                   <button
                     onClick={() => handleSendRequest(user.id)}

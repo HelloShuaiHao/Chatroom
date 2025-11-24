@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS chat (
   receiver_id CHAR(36) NULL COMMENT 'NULL for group messages',
   room_id VARCHAR(50) NULL COMMENT 'Room identifier: music, running, gaming, dm-{userId}, club-{clubId}',
   message_type ENUM('text', 'image', 'emoji') NOT NULL DEFAULT 'text',
-  content TEXT NOT NULL,
+  content MEDIUMTEXT NOT NULL COMMENT 'MEDIUMTEXT supports up to 16MB for base64 images',
   sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (sender_id) REFERENCES user(id) ON DELETE CASCADE,
   FOREIGN KEY (receiver_id) REFERENCES user(id) ON DELETE SET NULL,

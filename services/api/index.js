@@ -24,6 +24,8 @@ export const authAPI = {
     const response = await api.post('/auth/register', data);
     if (response.data.token) {
       localStorage.setItem('auth_token', response.data.token);
+      // Notify other tabs about login
+      localStorage.setItem('auth_event', Date.now().toString());
     }
     return response.data;
   },
@@ -32,6 +34,8 @@ export const authAPI = {
     const response = await api.post('/auth/login', { identifier, password });
     if (response.data.token) {
       localStorage.setItem('auth_token', response.data.token);
+      // Notify other tabs about login
+      localStorage.setItem('auth_event', Date.now().toString());
     }
     return response.data;
   },
@@ -40,6 +44,8 @@ export const authAPI = {
     const response = await api.post('/auth/oauth/google', { token: googleToken });
     if (response.data.token) {
       localStorage.setItem('auth_token', response.data.token);
+      // Notify other tabs about login
+      localStorage.setItem('auth_event', Date.now().toString());
     }
     return response.data;
   },
@@ -56,6 +62,8 @@ export const authAPI = {
 
   logout: () => {
     localStorage.removeItem('auth_token');
+    // Notify other tabs about logout
+    localStorage.setItem('logout_event', Date.now().toString());
   }
 };
 
