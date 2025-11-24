@@ -1,7 +1,8 @@
 
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { Search, Users, ArrowUpRight, Calendar, Zap } from 'lucide-react';
 import { Club } from '../types';
+import { ClubsNavigationPill } from './ui/clubs-navigation-pill';
 
 interface ClubsProps {
   clubs: Club[];
@@ -10,18 +11,45 @@ interface ClubsProps {
 }
 
 const Clubs: React.FC<ClubsProps> = ({ clubs, onClubClick, onCreateClick }) => {
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Extract unique categories from clubs
+  const categories = useMemo(() => {
+    const uniqueCategories = Array.from(new Set(clubs.map(club => club.category)));
+    return [
+      { label: 'All Clubs', id: 'all' },
+      ...uniqueCategories.map(cat => ({ label: cat, id: cat.toLowerCase() }))
+    ];
+  }, [clubs]);
+
+  // Filter clubs based on category and search
+  const filteredClubs = useMemo(() => {
+    return clubs.filter(club => {
+      const matchesCategory = activeCategory === 'all' || club.category.toLowerCase() === activeCategory;
+      const matchesSearch = searchQuery === '' ||
+        club.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        club.description.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesCategory && matchesSearch;
+    });
+  }, [clubs, activeCategory, searchQuery]);
+
   return (
     <div className="h-full overflow-y-auto px-8 py-6 animate-in fade-in duration-300 bg-[#F9FAFB]">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-4xl font-bold text-gray-900 tracking-tight">Campus Clubs</h1>
-          <p className="text-gray-400 mt-1">Discover your tribe.</p>
-        </div>
+      {/* Compact Header with Navigation Pill */}
+      <div className="flex items-center justify-between mb-6">
+        <ClubsNavigationPill
+          items={categories}
+          activeItem={activeCategory}
+          onItemChange={setActiveCategory}
+        />
         <div className="relative group">
            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-green-500 transition-colors" />
-           <input 
-             type="text" 
-             placeholder="Find a community..." 
+           <input
+             type="text"
+             placeholder="Find a community..."
+             value={searchQuery}
+             onChange={(e) => setSearchQuery(e.target.value)}
              className="pl-10 pr-4 py-3 rounded-2xl bg-white border border-gray-100 shadow-sm focus:shadow-md focus:border-green-200 focus:ring-4 focus:ring-green-50 outline-none text-sm w-72 transition-all duration-300"
            />
         </div>
@@ -29,7 +57,7 @@ const Clubs: React.FC<ClubsProps> = ({ clubs, onClubClick, onCreateClick }) => {
 
       {/* Featured Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-20">
-        {clubs.map(club => (
+        {filteredClubs.map(club => (
           <div 
             key={club.id} 
             onClick={() => onClubClick(club)}
