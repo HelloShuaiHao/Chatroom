@@ -8,11 +8,12 @@ import ScheduleView from './components/ScheduleView';
 import Clubs from './components/Clubs';
 import ClubDetail from './components/ClubDetail'; // New Import
 import Settings from './components/Settings';
+import Profile from './components/Profile';
 import Auth from './components/Auth';
 import CreateModal from './components/CreateModal';
 import { RoomId, Room, User, Message, Club, Post } from './types';
 import socketService from './services/socket.js';
-import { authAPI } from './services/api/index.js';
+import { authAPI, clubAPI } from './services/api/index.js';
 
 // --- Mock Users ---
 const USERS: User[] = [
@@ -142,7 +143,7 @@ function App() {
   const [selectedClub, setSelectedClub] = useState<Club | null>(null); // Track selected club for detail view
 
   const [rooms, setRooms] = useState<Room[]>(INITIAL_ROOMS);
-  const [clubs, setClubs] = useState<Club[]>(INITIAL_CLUBS);
+  const [clubs, setClubs] = useState<Club[]>([]);
   const [messages, setMessages] = useState<Record<string, Message[]>>({});
   const [dynamicRooms, setDynamicRooms] = useState<Room[]>([]);
 
@@ -163,6 +164,24 @@ function App() {
       };
     }
   }, [user, authToken]);
+
+  // Load clubs when user logs in
+  useEffect(() => {
+    if (user && authToken) {
+      loadClubs();
+    }
+  }, [user, authToken]);
+
+  const loadClubs = async () => {
+    try {
+      const data = await clubAPI.getAll();
+      if (data.clubs) {
+        setClubs(data.clubs);
+      }
+    } catch (error) {
+      console.error('Failed to load clubs:', error);
+    }
+  };
 
   const handleRoomSelect = (id: string) => {
     if (id === RoomId.SCHEDULE) {
@@ -320,6 +339,14 @@ function App() {
     setMessages({});
   };
 
+  const handleEditProfile = () => {
+    setCurrentView('profile');
+  };
+
+  const handleUpdateProfile = (updatedUser: User) => {
+    setUser(updatedUser);
+  };
+
   const renderContent = () => {
     switch (currentView) {
       case 'chat':
@@ -352,7 +379,9 @@ function App() {
       case 'notifications':
         return <Notifications />;
       case 'settings':
-        return <Settings />;
+        return <Settings onEditProfile={handleEditProfile} onLogout={handleLogout} />;
+      case 'profile':
+        return <Profile currentUser={user!} onUpdate={handleUpdateProfile} onBack={() => setCurrentView('settings')} />;
       case 'dashboard':
       default:
         return <Dashboard rooms={rooms} onRoomSelect={handleRoomSelect} onCreateRoom={() => handleCreateTrigger('room')} />;

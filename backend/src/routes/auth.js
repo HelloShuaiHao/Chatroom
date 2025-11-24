@@ -204,7 +204,7 @@ router.get('/me', authMiddleware, async (req, res) => {
       email: user.email,
       nickname: user.nickname,
       avatar: user.avatar_url,
-      interests: JSON.parse(user.interests || '[]'),
+      interests: user.interests ? (typeof user.interests === 'string' ? JSON.parse(user.interests) : user.interests) : [],
       handle: `@${user.nickname.toLowerCase().replace(/\s+/g, '')}`
     });
   } catch (error) {
@@ -244,7 +244,7 @@ router.patch('/me', authMiddleware, async (req, res) => {
       email: user.email,
       nickname: user.nickname,
       avatar: user.avatar_url,
-      interests: JSON.parse(user.interests || '[]'),
+      interests: user.interests ? (typeof user.interests === 'string' ? JSON.parse(user.interests) : user.interests) : [],
       handle: `@${user.nickname.toLowerCase().replace(/\s+/g, '')}`
     });
   } catch (error) {

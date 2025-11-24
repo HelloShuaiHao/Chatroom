@@ -1,7 +1,12 @@
 import React from 'react';
 import { User, Bell, Shield, Monitor, LogOut, HelpCircle, ChevronRight } from 'lucide-react';
 
-const Settings: React.FC = () => {
+interface SettingsProps {
+  onEditProfile?: () => void;
+  onLogout?: () => void;
+}
+
+const Settings: React.FC<SettingsProps> = ({ onEditProfile, onLogout }) => {
   return (
     <div className="h-full overflow-y-auto px-8 py-6 animate-in fade-in duration-300">
       <h1 className="text-3xl font-bold text-gray-900 mb-8">Settings</h1>
@@ -11,7 +16,7 @@ const Settings: React.FC = () => {
         <section>
            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 px-2">Account</h3>
            <div className="bg-white rounded-2xl overflow-hidden shadow-sm">
-              <SettingItem icon={<User size={18} />} label="Personal Information" />
+              <SettingItem icon={<User size={18} />} label="Personal Information" onClick={onEditProfile} />
               <div className="h-px bg-gray-50 mx-4" />
               <SettingItem icon={<Shield size={18} />} label="Security & Privacy" />
            </div>
@@ -28,7 +33,10 @@ const Settings: React.FC = () => {
            </div>
         </section>
 
-        <button className="w-full bg-red-50 hover:bg-red-100 text-red-600 font-medium py-4 rounded-2xl flex items-center justify-center gap-2 transition-colors">
+        <button
+          onClick={onLogout}
+          className="w-full bg-red-50 hover:bg-red-100 text-red-600 font-medium py-4 rounded-2xl flex items-center justify-center gap-2 transition-colors"
+        >
           <LogOut size={18} />
           Sign Out
         </button>
@@ -38,8 +46,11 @@ const Settings: React.FC = () => {
   );
 };
 
-const SettingItem = ({ icon, label, value }: { icon: React.ReactNode, label: string, value?: string }) => (
-  <div className="flex items-center justify-between p-4 hover:bg-gray-50 cursor-pointer transition-colors">
+const SettingItem = ({ icon, label, value, onClick }: { icon: React.ReactNode, label: string, value?: string, onClick?: () => void }) => (
+  <div
+    onClick={onClick}
+    className="flex items-center justify-between p-4 hover:bg-gray-50 cursor-pointer transition-colors"
+  >
     <div className="flex items-center gap-3">
       <div className="text-gray-400">{icon}</div>
       <span className="text-gray-700 font-medium">{label}</span>

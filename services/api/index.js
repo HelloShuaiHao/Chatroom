@@ -59,6 +59,49 @@ export const authAPI = {
   }
 };
 
+// Club API
+export const clubAPI = {
+  getAll: async () => {
+    const response = await api.get('/clubs');
+    return response.data;
+  },
+
+  getById: async (clubId) => {
+    const response = await api.get(`/clubs/${clubId}`);
+    return response.data;
+  },
+
+  getPosts: async (clubId, limit = 50) => {
+    const response = await api.get(`/clubs/${clubId}/posts`, { params: { limit } });
+    return response.data;
+  },
+
+  getMembers: async (clubId) => {
+    const response = await api.get(`/clubs/${clubId}/members`);
+    return response.data;
+  },
+
+  join: async (clubId) => {
+    const response = await api.post(`/clubs/${clubId}/join`);
+    return response.data;
+  },
+
+  leave: async (clubId) => {
+    const response = await api.post(`/clubs/${clubId}/leave`);
+    return response.data;
+  },
+
+  createPost: async (clubId, postData) => {
+    const response = await api.post(`/clubs/${clubId}/posts`, postData);
+    return response.data;
+  },
+
+  create: async (clubData) => {
+    const response = await api.post('/clubs', clubData);
+    return response.data;
+  }
+};
+
 // Chat API
 export const chatAPI = {
   getRoomMessages: async (roomId, limit = 50, before = null) => {

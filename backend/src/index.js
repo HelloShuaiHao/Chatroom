@@ -5,6 +5,7 @@ import cors from 'cors';
 import { config } from './config/index.js';
 import authRoutes from './routes/auth.js';
 import chatRoutes from './routes/chat.js';
+import clubRoutes from './routes/club.js';
 import { setupSocketIO } from './config/socket.js';
 
 const app = express();
@@ -32,6 +33,7 @@ app.get('/health', (req, res) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/clubs', clubRoutes);
 
 // Setup Socket.IO
 setupSocketIO(io);

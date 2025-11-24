@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { User } from '../types';
 import { authAPI } from '../services/api/index.js';
+import { GoogleOAuthProvider, GoogleLogin, CredentialResponse } from '@react-oauth/google';
 
 interface AuthProps {
   onLogin: (user: User, token: string) => void;
@@ -55,15 +56,48 @@ const Auth: React.FC<AuthProps> = ({ onLogin }) => {
     }
   };
 
+  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const response = await authAPI.googleAuth(credentialResponse.credential!);
+
+      const user: User = {
+        id: response.user.id,
+        username: response.user.nickname,
+        handle: response.user.handle || `@${response.user.nickname.toLowerCase().replace(/\s+/g, '')}`,
+        studentId: response.user.studentId,
+        email: response.user.email,
+        avatar: response.user.avatar,
+        isOnline: true,
+      };
+
+      onLogin(user, response.token);
+    } catch (err: any) {
+      console.error('Google auth error:', err);
+      setError(err.response?.data?.error || 'Google authentication failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleError = () => {
+    setError('Google authentication failed. Please try again.');
+  };
+
+  const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#F3F0EA] relative overflow-hidden">
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <div className="min-h-screen w-full flex items-center justify-center bg-[#F3F0EA] relative overflow-hidden">
 
-      {/* Background Decorations */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40rem] h-[40rem] bg-green-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
-      <div className="absolute top-[-10%] right-[-10%] w-[35rem] h-[35rem] bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
-      <div className="absolute -bottom-8 left-20 w-[35rem] h-[35rem] bg-yellow-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000"></div>
+        {/* Background Decorations */}
+        <div className="absolute top-[-10%] left-[-10%] w-[40rem] h-[40rem] bg-green-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
+        <div className="absolute top-[-10%] right-[-10%] w-[35rem] h-[35rem] bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-8 left-20 w-[35rem] h-[35rem] bg-yellow-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000"></div>
 
-      <div className="bg-white/80 backdrop-blur-lg p-8 rounded-3xl shadow-2xl w-full max-w-md z-10 border border-white/50">
+        <div className="bg-white/80 backdrop-blur-lg p-8 rounded-3xl shadow-2xl w-full max-w-md z-10 border border-white/50">
         <div className="text-center mb-8">
            <div className="w-16 h-16 bg-gradient-to-br from-green-400 to-green-600 rounded-2xl flex items-center justify-center shadow-lg shadow-green-200 text-white mx-auto mb-4">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-8 h-8">
@@ -158,15 +192,22 @@ const Auth: React.FC<AuthProps> = ({ onLogin }) => {
             </div>
           </div>
 
-          <button className="w-full py-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition flex items-center justify-center gap-2 text-gray-600 font-medium">
-            <svg className="w-5 h-5" viewBox="0 0 24 24">
-              <path fill="#EA4335" d="M24 12.276c0-.85-.076-1.666-.217-2.453H12.276v4.64h6.576c-.283 1.486-1.13 2.742-2.406 3.596v2.99h3.895c2.28-2.097 3.596-5.185 3.596-8.773z" />
-              <path fill="#34A853" d="M12.276 24c3.297 0 6.067-1.093 8.086-2.958l-3.895-2.99c-1.094.733-2.493 1.167-4.19 1.167-3.235 0-5.974-2.186-6.952-5.125H1.266v3.07C3.336 21.278 7.556 24 12.276 24z" />
-              <path fill="#FBBC05" d="M5.324 14.1c-.247-.743-.39-1.54-.39-2.36s.143-1.617.39-2.36V6.31H1.266C.46 7.915 0 9.726 0 12.26c0 2.534.46 4.344 1.266 5.95l4.058-3.07z" />
-              <path fill="#4285F4" d="M12.276 4.84c1.793 0 3.404.617 4.668 1.826l3.504-3.504C18.338 1.17 15.568 0 12.276 0 7.556 0 3.336 2.722 1.266 6.31l4.058 3.07c.978-2.94 3.717-5.126 6.952-5.126z" />
-            </svg>
-            Gmail
-          </button>
+          <div className="w-full">
+            {GOOGLE_CLIENT_ID ? (
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={handleGoogleError}
+                text={isRegister ? "signup_with" : "signin_with"}
+                shape="rectangular"
+                size="large"
+                width="100%"
+              />
+            ) : (
+              <button disabled className="w-full py-3 rounded-xl border border-gray-200 bg-gray-100 text-gray-400 font-medium cursor-not-allowed">
+                Gmail (Not Configured)
+              </button>
+            )}
+          </div>
         </div>
 
         <p className="mt-8 text-center text-sm text-gray-500">
@@ -181,8 +222,9 @@ const Auth: React.FC<AuthProps> = ({ onLogin }) => {
             {isRegister ? "Sign In" : "Register"}
           </button>
         </p>
+        </div>
       </div>
-    </div>
+    </GoogleOAuthProvider>
   );
 };
 

@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS user (
   email VARCHAR(255) UNIQUE NOT NULL,
   password_hash VARCHAR(255) NULL COMMENT 'Nullable for OAuth users',
   nickname VARCHAR(100) NOT NULL,
-  avatar_url TEXT,
+  avatar_url LONGTEXT COMMENT 'Support base64 encoded images',
   interests JSON COMMENT 'Array of interest tags like ["music", "running", "gaming"]',
   oauth_provider VARCHAR(50) NULL COMMENT 'e.g., google',
   oauth_id VARCHAR(255) NULL,

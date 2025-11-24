@@ -259,17 +259,17 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
           const showAvatar = !isMe && (index === 0 || messages[index - 1].senderId !== msg.senderId);
 
           return (
-            <div key={msg.id} className={`flex gap-3 ${isMe ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom-2 duration-300`}>
+            <div key={msg.id} className={`flex gap-3 items-end ${isMe ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom-2 duration-300`}>
               {!isMe && (
-                <div className="w-8 flex-shrink-0 flex flex-col justify-end">
+                <div className="w-9 flex-shrink-0">
                   {showAvatar ? (
-                    <img src={msg.senderAvatar} className="w-8 h-8 rounded-full shadow-sm" alt={msg.senderName} />
-                  ) : <div className="w-8" />}
+                    <img src={msg.senderAvatar} className="w-9 h-9 rounded-full shadow-sm" alt={msg.senderName} />
+                  ) : <div className="w-9" />}
                 </div>
               )}
 
               <div className={`max-w-[70%] space-y-1 ${isMe ? 'items-end' : 'items-start'}`}>
-                 {showAvatar && <span className="text-xs text-gray-400 ml-1">{msg.senderName}</span>}
+                 {showAvatar && <span className="text-sm text-gray-500 ml-1 font-medium">{msg.senderName}</span>}
 
                  {msg.type === 'image' ? (
                    <img
@@ -279,7 +279,7 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
                      style={{ maxHeight: '300px' }}
                    />
                  ) : (
-                   <div className={`px-5 py-3 text-sm leading-relaxed shadow-sm
+                   <div className={`px-5 py-3.5 text-base leading-relaxed shadow-sm
                      ${isMe
                        ? 'bg-gray-900 text-white rounded-2xl rounded-tr-sm'
                        : 'bg-white text-gray-800 border border-gray-100 rounded-2xl rounded-tl-sm'
@@ -288,7 +288,7 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
                      {msg.content}
                    </div>
                  )}
-                 <div className={`text-[10px] text-gray-300 ${isMe ? 'text-right mr-1' : 'ml-1'}`}>
+                 <div className={`text-xs text-gray-400 ${isMe ? 'text-right mr-1' : 'ml-1'}`}>
                     {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                  </div>
               </div>
@@ -298,10 +298,10 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
 
         {/* Typing indicator */}
         {typingUsers.length > 0 && (
-          <div className="flex gap-3">
-             <div className="w-8 h-8 rounded-full bg-gray-200 animate-pulse" />
+          <div className="flex gap-3 items-end">
+             <div className="w-9 h-9 rounded-full bg-gray-200 animate-pulse" />
              <div className="bg-white border border-gray-100 px-4 py-3 rounded-2xl rounded-tl-sm">
-               <span className="text-xs text-gray-500">
+               <span className="text-sm text-gray-500">
                  {typingUsers.join(', ')} {typingUsers.length === 1 ? 'is' : 'are'} typing
                </span>
                <span className="flex items-center gap-1 mt-1">

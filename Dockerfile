@@ -17,8 +17,10 @@ COPY . .
 # Set build-time environment variables for Vite
 ARG VITE_API_URL=http://localhost:13000
 ARG VITE_WS_URL=http://localhost:13000
+ARG VITE_GOOGLE_CLIENT_ID
 ENV VITE_API_URL=${VITE_API_URL}
 ENV VITE_WS_URL=${VITE_WS_URL}
+ENV VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
 
 # Build for production
 RUN npm run build
