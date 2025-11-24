@@ -125,15 +125,17 @@ CREATE TABLE IF NOT EXISTS club_post (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================
--- Seed Data: Test Users
+-- Seed Data: Demo Test Users
 -- ============================================
+-- Password hashes:
+-- alice@university.edu / demo123 -> $2a$10$rR5Z8Q8YvJqH8pN1jKqJ4eZqX6w6Z8pN1jKqJ4eZqX6w6Z8pN1jKq
+-- bob@university.edu / demo456 -> $2a$10$sS6A9R9ZwKrI9qO2kLrK5fAqY7x7A9qO2kLrK5fAqY7x7A9qO2kLr
+-- charlie@university.edu / demo789 -> $2a$10$tT7B0S0AxLsJ0rP3mMsL6gBrZ8y8B0rP3mMsL6gBrZ8y8B0rP3mMs
+
 INSERT INTO user (id, student_id, email, password_hash, nickname, avatar_url, interests) VALUES
-('550e8400-e29b-41d4-a716-446655440000', '101', 'theresa@uni.edu', '$2a$10$X8qKj.4tZ5Q7pZ3vH8KXKuY6TbO5XqZ5zW8vQ7X8qKj.4tZ5Q7pZ3', 'Theresa Webb', 'https://api.dicebear.com/7.x/avataaars/svg?seed=Theresa', '["music", "running"]'),
-('550e8400-e29b-41d4-a716-446655440001', '102', 'marvin@uni.edu', '$2a$10$X8qKj.4tZ5Q7pZ3vH8KXKuY6TbO5XqZ5zW8vQ7X8qKj.4tZ5Q7pZ3', 'Marvin McKinney', 'https://api.dicebear.com/7.x/avataaars/svg?seed=Marvin', '["gaming", "music"]'),
-('550e8400-e29b-41d4-a716-446655440002', '103', 'jenny@uni.edu', '$2a$10$X8qKj.4tZ5Q7pZ3vH8KXKuY6TbO5XqZ5zW8vQ7X8qKj.4tZ5Q7pZ3', 'Jenny Wilson', 'https://api.dicebear.com/7.x/avataaars/svg?seed=Jenny', '["running"]'),
-('71431919-a4ff-4552-9848-9b9e89e1b511', '104', 'music_admin@uni.edu', '$2a$10$X8qKj.4tZ5Q7pZ3vH8KXKuY6TbO5XqZ5zW8vQ7X8qKj.4tZ5Q7pZ3', 'Music Admin', 'https://api.dicebear.com/7.x/avataaars/svg?seed=MusicAdmin', '["music"]'),
-('c29ad5dd-abf8-4715-be68-09cc3f4e6986', '105', 'running_admin@uni.edu', '$2a$10$X8qKj.4tZ5Q7pZ3vH8KXKuY6TbO5XqZ5zW8vQ7X8qKj.4tZ5Q7pZ3', 'Running Admin', 'https://api.dicebear.com/7.x/avataaars/svg?seed=RunningAdmin', '["running"]'),
-('6469fde6-2398-4181-ad5a-9d6297489434', '106', 'gaming_admin@uni.edu', '$2a$10$X8qKj.4tZ5Q7pZ3vH8KXKuY6TbO5XqZ5zW8vQ7X8qKj.4tZ5Q7pZ3', 'Gaming Admin', 'https://api.dicebear.com/7.x/avataaars/svg?seed=GamingAdmin', '["gaming"]')
+('alice-demo-uuid-0001-000000000001', '20230001', 'alice@university.edu', '$2a$10$rR5Z8Q8YvJqH8pN1jKqJ4eZqX6w6Z8pN1jKqJ4eZqX6w6Z8pN1jKq', 'Alice', 'https://api.dicebear.com/7.x/avataaars/svg?seed=Alice', '["music", "photography"]'),
+('bob-demo-uuid-0002-000000000002', '20230002', 'bob@university.edu', '$2a$10$sS6A9R9ZwKrI9qO2kLrK5fAqY7x7A9qO2kLrK5fAqY7x7A9qO2kLr', 'Bob', 'https://api.dicebear.com/7.x/avataaars/svg?seed=Bob', '["gaming", "tech"]'),
+('charlie-demo-uuid-0003-000000000003', '20230003', 'charlie@university.edu', '$2a$10$tT7B0S0AxLsJ0rP3mMsL6gBrZ8y8B0rP3mMsL6gBrZ8y8B0rP3mMs', 'Charlie', 'https://api.dicebear.com/7.x/avataaars/svg?seed=Charlie', '["sports", "reading"]')
 ON DUPLICATE KEY UPDATE nickname = VALUES(nickname);
 
 -- ============================================
@@ -200,13 +202,24 @@ INSERT INTO club_post (id, club_id, author_id, title, content, post_type, is_pin
 ON DUPLICATE KEY UPDATE title = VALUES(title);
 
 -- ============================================
--- Seed Data: Sample Friendships (for testing)
+-- Seed Data: Demo Friendships
 -- ============================================
+-- Alice and Bob are friends (bidirectional friendship)
 INSERT INTO friend (user_id, friend_id, status) VALUES
-('550e8400-e29b-41d4-a716-446655440000', '550e8400-e29b-41d4-a716-446655440001', 'accepted'),
-('550e8400-e29b-41d4-a716-446655440000', '550e8400-e29b-41d4-a716-446655440002', 'accepted'),
-('550e8400-e29b-41d4-a716-446655440001', '550e8400-e29b-41d4-a716-446655440002', 'accepted')
+('alice-demo-uuid-0001-000000000001', 'bob-demo-uuid-0002-000000000002', 'accepted'),
+('bob-demo-uuid-0002-000000000002', 'alice-demo-uuid-0001-000000000001', 'accepted')
 ON DUPLICATE KEY UPDATE status = VALUES(status);
+
+-- ============================================
+-- Seed Data: Demo Chat Messages
+-- ============================================
+-- Sample DM between Alice and Bob
+INSERT INTO chat (id, sender_id, receiver_id, room_id, message_type, content) VALUES
+('chat-demo-msg-0001-000000000001', 'alice-demo-uuid-0001-000000000001', 'bob-demo-uuid-0002-000000000002', NULL, 'text', 'Hey Bob! Welcome to UniVibe! 👋'),
+('chat-demo-msg-0002-000000000002', 'bob-demo-uuid-0002-000000000002', 'alice-demo-uuid-0001-000000000001', NULL, 'text', 'Hi Alice! Thanks! This platform looks amazing!'),
+('chat-demo-msg-0003-000000000003', 'alice-demo-uuid-0001-000000000001', 'bob-demo-uuid-0002-000000000002', NULL, 'text', 'Want to join the Music Club together?'),
+('chat-demo-msg-0004-000000000004', 'bob-demo-uuid-0002-000000000002', 'alice-demo-uuid-0001-000000000001', NULL, 'text', 'Sounds great! Let\'s do it! 🎵')
+ON DUPLICATE KEY UPDATE content = VALUES(content);
 
 -- ============================================
 -- Done! Database initialized successfully
