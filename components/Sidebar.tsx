@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { User } from '../types';
-import { LayoutGrid, Calendar, Users, Bell, Settings, Plus, Mic, Smile, UserPlus, LogOut, MicOff, Headphones, Info, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LayoutGrid, Calendar, Users, Bell, Settings, Plus, Mic, Smile, UserPlus, LogOut, MicOff, Headphones, Info, ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 interface SidebarProps {
   currentUser: User;
@@ -16,6 +16,7 @@ interface SidebarProps {
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   onAddFriend?: () => void;
+  onRemoveFriend?: (userId: string) => void;
   notificationCount?: number;
 }
 
@@ -32,6 +33,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed = false,
   onToggleCollapse,
   onAddFriend,
+  onRemoveFriend,
   notificationCount = 0
 }) => {
 
@@ -178,14 +180,35 @@ const Sidebar: React.FC<SidebarProps> = ({
               {onlineUsers.map(user => (
                 <div
                   key={user.id}
-                  onClick={() => onUserSelect(user)}
-                  className="flex items-center gap-3 px-2 py-1 hover:bg-[#EBE8DF] rounded-xl cursor-pointer transition-colors group"
+                  className="flex items-center gap-3 px-2 py-1 hover:bg-[#EBE8DF] rounded-xl transition-colors group relative"
                 >
-                  <div className="relative">
+                  <div
+                    className="relative flex-shrink-0 cursor-pointer"
+                    onClick={() => onUserSelect(user)}
+                  >
                     <img src={user.avatar} alt={user.username} className="w-8 h-8 rounded-full object-cover grayscale group-hover:grayscale-0 transition-all" />
                     <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-[#F2F0EA] rounded-full"></div>
                   </div>
-                  <span className="text-sm font-medium text-gray-600 group-hover:text-gray-900">{user.username}</span>
+                  <span
+                    className="text-sm font-medium text-gray-600 group-hover:text-gray-900 flex-1 cursor-pointer"
+                    onClick={() => onUserSelect(user)}
+                  >
+                    {user.username}
+                  </span>
+                  {onRemoveFriend && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (window.confirm(`Remove ${user.username} from friends?`)) {
+                          onRemoveFriend(user.id);
+                        }
+                      }}
+                      className="opacity-0 group-hover:opacity-100 w-6 h-6 rounded-full bg-red-50 hover:bg-red-100 flex items-center justify-center text-red-500 transition"
+                      title="Remove friend"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

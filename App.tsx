@@ -246,6 +246,19 @@ function App() {
     loadPendingRequestsCount();
   }, [loadFriends, loadPendingRequestsCount]);
 
+  const handleRemoveFriend = async (friendId: string) => {
+    try {
+      console.log('Removing friend:', friendId);
+      await friendAPI.removeFriend(friendId);
+      console.log('Friend removed successfully');
+      // Refresh friends list
+      loadFriends();
+    } catch (error) {
+      console.error('Failed to remove friend:', error);
+      alert('Failed to remove friend');
+    }
+  };
+
   const handleRoomSelect = (id: string) => {
     if (id === RoomId.SCHEDULE) {
       handleTabChange('schedule');
@@ -486,6 +499,7 @@ function App() {
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={toggleSidebarCollapse}
         onAddFriend={() => setIsAddFriendModalOpen(true)}
+        onRemoveFriend={handleRemoveFriend}
         notificationCount={pendingRequestsCount}
       />
 
