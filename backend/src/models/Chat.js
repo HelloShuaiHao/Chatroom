@@ -24,6 +24,9 @@ export const saveMessage = async (messageData) => {
 };
 
 export const getMessagesByRoom = async (roomId, limit = 50, before = null) => {
+  // Ensure limit is a number
+  const numLimit = parseInt(limit) || 50;
+
   let query = `
     SELECT c.*, u.nickname as sender_name, u.avatar_url as sender_avatar
     FROM chat c
@@ -38,14 +41,17 @@ export const getMessagesByRoom = async (roomId, limit = 50, before = null) => {
     params.push(before);
   }
 
-  query += ' ORDER BY c.sent_at DESC LIMIT ?';
-  params.push(limit);
+  // Use string interpolation for LIMIT as it doesn't work well with prepared statements in some MySQL2 versions
+  query += ` ORDER BY c.sent_at DESC LIMIT ${numLimit}`;
 
   const [rows] = await db.execute(query, params);
   return rows.reverse(); // Return oldest first
 };
 
 export const getDirectMessages = async (userId1, userId2, limit = 50, before = null) => {
+  // Ensure limit is a number
+  const numLimit = parseInt(limit) || 50;
+
   let query = `
     SELECT c.*, u.nickname as sender_name, u.avatar_url as sender_avatar
     FROM chat c
@@ -60,8 +66,8 @@ export const getDirectMessages = async (userId1, userId2, limit = 50, before = n
     params.push(before);
   }
 
-  query += ' ORDER BY c.sent_at DESC LIMIT ?';
-  params.push(limit);
+  // Use string interpolation for LIMIT
+  query += ` ORDER BY c.sent_at DESC LIMIT ${numLimit}`;
 
   const [rows] = await db.execute(query, params);
   return rows.reverse();
