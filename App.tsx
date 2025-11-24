@@ -11,9 +11,10 @@ import Settings from './components/Settings';
 import Profile from './components/Profile';
 import Auth from './components/Auth';
 import CreateModal from './components/CreateModal';
+import AddFriendModal from './components/AddFriendModal';
 import { RoomId, Room, User, Message, Club, Post } from './types';
 import socketService from './services/socket.js';
-import { authAPI, clubAPI } from './services/api/index.js';
+import { authAPI, clubAPI, friendAPI } from './services/api/index.js';
 
 // --- Mock Users ---
 const USERS: User[] = [
@@ -141,11 +142,16 @@ function App() {
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('all_rooms');
   const [selectedClub, setSelectedClub] = useState<Club | null>(null); // Track selected club for detail view
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false); // Sidebar collapse state
 
   const [rooms, setRooms] = useState<Room[]>(INITIAL_ROOMS);
   const [clubs, setClubs] = useState<Club[]>([]);
   const [messages, setMessages] = useState<Record<string, Message[]>>({});
   const [dynamicRooms, setDynamicRooms] = useState<Room[]>([]);
+
+  // Friends state
+  const [friends, setFriends] = useState<User[]>([]);
+  const [isAddFriendModalOpen, setIsAddFriendModalOpen] = useState(false);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -169,6 +175,7 @@ function App() {
   useEffect(() => {
     if (user && authToken) {
       loadClubs();
+      loadFriends();
     }
   }, [user, authToken]);
 
@@ -180,6 +187,27 @@ function App() {
       }
     } catch (error) {
       console.error('Failed to load clubs:', error);
+    }
+  };
+
+  const loadFriends = async () => {
+    try {
+      const data = await friendAPI.getFriends();
+      if (data.friends) {
+        // Convert API response to User type
+        const friendUsers: User[] = data.friends.map((f: any) => ({
+          id: f.id,
+          username: f.nickname,
+          handle: f.handle,
+          studentId: f.studentId,
+          avatar: f.avatar,
+          email: f.email,
+          isOnline: f.isOnline || false
+        }));
+        setFriends(friendUsers);
+      }
+    } catch (error) {
+      console.error('Failed to load friends:', error);
     }
   };
 
@@ -357,6 +385,10 @@ function App() {
     setUser(updatedUser);
   };
 
+  const toggleSidebarCollapse = () => {
+    setIsSidebarCollapsed(!isSidebarCollapsed);
+  };
+
   const renderContent = () => {
     switch (currentView) {
       case 'chat':
@@ -405,17 +437,20 @@ function App() {
 
   return (
     <div className="flex h-screen w-screen bg-[#F2F0EA] overflow-hidden font-sans text-[#1f2937]">
-      
-      <Sidebar 
+
+      <Sidebar
         currentUser={user}
-        starredUsers={USERS.slice(0, 3)}
-        onlineUsers={USERS.slice(3, 6)}
+        starredUsers={friends.slice(0, 5)}
+        onlineUsers={friends.filter(f => f.isOnline)}
         activeTab={activeTab}
         onTabChange={handleTabChange}
         onUserSelect={handleUserSelect}
         onLogout={handleLogout}
         onCreateRoom={() => handleCreateTrigger('room')}
         onCreateClub={() => handleCreateTrigger('club')}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={toggleSidebarCollapse}
+        onAddFriend={() => setIsAddFriendModalOpen(true)}
       />
 
       <main className="flex-1 h-full py-4 pr-4 relative flex flex-col">
@@ -424,11 +459,17 @@ function App() {
         </div>
       </main>
 
-      <CreateModal 
+      <CreateModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         type={modalType}
         onSubmit={handleCreateSubmit}
+      />
+
+      <AddFriendModal
+        isOpen={isAddFriendModalOpen}
+        onClose={() => setIsAddFriendModalOpen(false)}
+        onFriendAdded={loadFriends}
       />
     </div>
   );

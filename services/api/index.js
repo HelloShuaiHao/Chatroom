@@ -124,4 +124,61 @@ export const chatAPI = {
   }
 };
 
+// Friend API
+export const friendAPI = {
+  // Get all friends
+  getFriends: async () => {
+    const response = await api.get('/friends');
+    return response.data;
+  },
+
+  // Search users to add as friends
+  searchUsers: async (query) => {
+    const response = await api.get('/friends/search', { params: { q: query } });
+    return response.data;
+  },
+
+  // Send friend request
+  sendRequest: async (friendId) => {
+    const response = await api.post('/friends/request', { friendId });
+    return response.data;
+  },
+
+  // Accept friend request
+  acceptRequest: async (friendId) => {
+    const response = await api.post('/friends/accept', { friendId });
+    return response.data;
+  },
+
+  // Reject friend request
+  rejectRequest: async (friendId) => {
+    const response = await api.post('/friends/reject', { friendId });
+    return response.data;
+  },
+
+  // Remove friend
+  removeFriend: async (friendId) => {
+    const response = await api.delete(`/friends/${friendId}`);
+    return response.data;
+  },
+
+  // Get pending friend requests (received)
+  getPendingRequests: async () => {
+    const response = await api.get('/friends/requests/pending');
+    return response.data;
+  },
+
+  // Get sent friend requests
+  getSentRequests: async () => {
+    const response = await api.get('/friends/requests/sent');
+    return response.data;
+  },
+
+  // Check friendship status
+  getFriendshipStatus: async (userId) => {
+    const response = await api.get(`/friends/status/${userId}`);
+    return response.data;
+  }
+};
+
 export default api;

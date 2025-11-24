@@ -1,7 +1,8 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Club, Post, User } from '../types';
 import { ArrowLeft, MessageCircle, Users, Calendar, Pin, ThumbsUp, Share2, MessageSquare, PenLine, X, Image as ImageIcon, Send, Hash, Plus } from 'lucide-react';
+import { ClubsNavigationPill } from './ui/clubs-navigation-pill';
 
 const PostCard: React.FC<{ post: Post; isPinned?: boolean }> = ({ post, isPinned }) => (
   <div className={`bg-white rounded-[2rem] p-6 shadow-sm border transition-all hover:shadow-md ${isPinned ? 'border-green-100 bg-green-50/30' : 'border-gray-100'}`}>
@@ -56,10 +57,49 @@ const ClubDetail: React.FC<ClubDetailProps> = ({ club, currentUser, onBack, onEn
   const [activeTab, setActiveTab] = useState<'board' | 'events' | 'members'>('board');
   const [posts, setPosts] = useState<Post[]>(club.posts || []);
   const [showPostModal, setShowPostModal] = useState(false);
-  
+  const [showHeader, setShowHeader] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
   // Form State
   const [newPostTitle, setNewPostTitle] = useState('');
   const [newPostContent, setNewPostContent] = useState('');
+
+  // Tab navigation items
+  const tabItems = [
+    { label: 'Board', id: 'board' },
+    { label: 'Events', id: 'events' },
+    { label: 'Members', id: 'members' }
+  ];
+
+  // Auto-hide header on scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      const container = scrollContainerRef.current;
+      if (!container) return;
+
+      const currentScrollY = container.scrollTop;
+
+      if (currentScrollY < 20) {
+        // At the top, always show header
+        setShowHeader(true);
+      } else if (currentScrollY > lastScrollY && currentScrollY > 100) {
+        // Scrolling down & past threshold, hide header
+        setShowHeader(false);
+      } else if (currentScrollY < lastScrollY - 5) {
+        // Scrolling up, show header
+        setShowHeader(true);
+      }
+
+      setLastScrollY(currentScrollY);
+    };
+
+    const container = scrollContainerRef.current;
+    if (container) {
+      container.addEventListener('scroll', handleScroll, { passive: true });
+      return () => container.removeEventListener('scroll', handleScroll);
+    }
+  }, [lastScrollY]);
 
   const handleCreatePost = (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,83 +126,109 @@ const ClubDetail: React.FC<ClubDetailProps> = ({ club, currentUser, onBack, onEn
 
   return (
     <div className="h-full flex flex-col bg-[#F9FAFB] overflow-hidden animate-in slide-in-from-right duration-300 relative">
-      
-      {/* Hero Section */}
-      <div className="relative h-72 shrink-0 group">
-        <img src={club.image} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" alt={club.name} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-        
-        <div className="absolute top-6 left-6 z-10">
-          <button 
+
+      {/* Scrollable Container */}
+      <div ref={scrollContainerRef} className="h-full overflow-y-auto custom-scrollbar">
+
+        {/* Sticky Header Section */}
+        <div
+          className="sticky top-0 z-40 transition-transform duration-300 ease-in-out bg-[#F9FAFB]"
+          style={{
+            transform: showHeader ? 'translateY(0)' : 'translateY(-100%)'
+          }}
+        >
+          {/* Compact Hero Section */}
+          <div className="relative h-48">
+            <img src={club.image} className="w-full h-full object-cover" alt={club.name} />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+
+            <div className="absolute top-4 left-4 z-10">
+              <button
+                onClick={onBack}
+                className="w-12 h-12 flex items-center justify-center rounded-full bg-white/90 hover:bg-white text-gray-800 backdrop-blur-md transition-all border border-gray-200 shadow-lg hover:shadow-xl hover:scale-110"
+              >
+                <ArrowLeft size={20} strokeWidth={2.5} />
+              </button>
+            </div>
+
+            <div className="absolute bottom-0 left-0 right-0 px-6 py-4 text-white">
+              <div className="flex items-end justify-between">
+                <div>
+                  <h1 className="text-3xl font-bold mb-2 tracking-tight drop-shadow-md">{club.name}</h1>
+                  <div className="flex items-center gap-4 text-xs font-semibold text-gray-200">
+                    <div className="flex items-center gap-1.5">
+                      <Users size={14} className="text-green-400" />
+                      {club.members} Members
+                    </div>
+                    {club.nextMeetup && (
+                      <div className="flex items-center gap-1.5">
+                        <Calendar size={14} className="text-yellow-400" />
+                        {club.nextMeetup}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => onEnterChat(club)}
+                  className="px-5 py-2.5 bg-white text-gray-900 rounded-xl font-bold shadow-lg hover:shadow-xl transition-all flex items-center gap-2 transform hover:scale-105 text-sm"
+                >
+                  <MessageCircle size={18} className="fill-green-500 text-green-500" />
+                  Chat
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Compact Navigation with Pill */}
+          <div className="px-6 py-4 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-200">
+            <ClubsNavigationPill
+              items={tabItems}
+              activeItem={activeTab}
+              onItemChange={(id) => setActiveTab(id as 'board' | 'events' | 'members')}
+            />
+          </div>
+        </div>
+
+        {/* Floating Back Button - Shows when header is hidden */}
+        <div
+          className="fixed top-4 left-4 z-50 transition-all duration-300 ease-in-out"
+          style={{
+            opacity: showHeader ? 0 : 1,
+            pointerEvents: showHeader ? 'none' : 'auto',
+            transform: showHeader ? 'scale(0.8)' : 'scale(1)'
+          }}
+        >
+          <button
             onClick={onBack}
-            className="w-12 h-12 flex items-center justify-center rounded-full bg-black/20 hover:bg-black/40 text-white backdrop-blur-md transition-all hover:scale-110 border border-white/10"
+            className="w-12 h-12 flex items-center justify-center rounded-full bg-white text-gray-800 backdrop-blur-md transition-all border border-gray-200 shadow-xl hover:shadow-2xl hover:scale-110"
           >
-            <ArrowLeft size={24} strokeWidth={3} />
+            <ArrowLeft size={20} strokeWidth={2.5} />
           </button>
         </div>
 
-        <div className="absolute bottom-0 left-0 right-0 p-8 text-white">
-          <div className="flex items-end justify-between">
-            <div className="mb-2">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="px-3 py-1 rounded-lg bg-green-500 text-xs font-black uppercase tracking-widest shadow-lg shadow-green-900/20">
-                  {club.category}
-                </span>
-                {club.tags.map(tag => (
-                  <span key={tag} className="px-3 py-1 rounded-lg bg-white/20 backdrop-blur-md text-xs font-bold border border-white/10">
-                    #{tag}
-                  </span>
-                ))}
-              </div>
-              <h1 className="text-5xl font-black mb-3 tracking-tight drop-shadow-sm">{club.name}</h1>
-              <div className="flex items-center gap-6 text-sm font-bold text-gray-200">
-                <div className="flex items-center gap-2 bg-black/30 px-3 py-1.5 rounded-lg backdrop-blur-sm">
-                  <Users size={18} className="text-green-400" />
-                  {club.members} Members
-                </div>
-                {club.nextMeetup && (
-                  <div className="flex items-center gap-2 bg-black/30 px-3 py-1.5 rounded-lg backdrop-blur-sm">
-                    <Calendar size={18} className="text-yellow-400" />
-                    Next: {club.nextMeetup}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <button 
-              onClick={() => onEnterChat(club)}
-              className="px-8 py-4 bg-white text-gray-900 rounded-2xl font-black shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:shadow-[0_0_30px_rgba(255,255,255,0.5)] transition-all flex items-center gap-3 transform hover:-translate-y-1 hover:scale-105 active:scale-95"
-            >
-              <MessageCircle size={24} className="fill-green-500 text-green-500" />
-              <span className="text-lg">Enter Chat</span>
-            </button>
+        {/* Floating Compact Navigation Pill - Shows when header is hidden */}
+        <div
+          className="fixed top-4 right-4 z-50 transition-all duration-300 ease-in-out"
+          style={{
+            opacity: showHeader ? 0 : 1,
+            pointerEvents: showHeader ? 'none' : 'auto',
+            transform: showHeader ? 'translateY(-20px) scale(0.9)' : 'translateY(0) scale(1)'
+          }}
+        >
+          <div className="bg-white backdrop-blur-md rounded-full px-3 py-2 shadow-xl border border-gray-200">
+            <ClubsNavigationPill
+              items={tabItems}
+              activeItem={activeTab}
+              onItemChange={(id) => setActiveTab(id as 'board' | 'events' | 'members')}
+            />
           </div>
         </div>
-      </div>
 
-      {/* Tabs */}
-      <div className="px-8 border-b border-gray-200 bg-white sticky top-0 z-20 shadow-sm">
-        <div className="flex items-center gap-10">
-          {['board', 'events', 'members'].map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab as any)}
-              className={`py-5 text-sm font-bold uppercase tracking-wider border-b-4 transition-all ${
-                activeTab === tab 
-                  ? 'border-green-500 text-green-600' 
-                  : 'border-transparent text-gray-400 hover:text-gray-600'
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-      </div>
+        {/* Content Area */}
+        <div className="bg-[#F2F4F7] min-h-screen p-8">
+          <div className="max-w-4xl mx-auto space-y-8">
 
-      {/* Content Area */}
-      <div className="flex-1 overflow-y-auto p-8 custom-scrollbar bg-[#F2F4F7]">
-        <div className="max-w-4xl mx-auto space-y-8">
-          
           {/* Pinned / Announcements */}
           {activeTab === 'board' && (
             <>
@@ -253,7 +319,9 @@ const ClubDetail: React.FC<ClubDetailProps> = ({ club, currentUser, onBack, onEn
                <p className="font-medium mt-2">Only members can view the full roster.</p>
              </div>
           )}
+          </div>
         </div>
+
       </div>
 
       {/* Create Post Modal Overlay */}
