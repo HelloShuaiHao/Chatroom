@@ -11,8 +11,10 @@ import {
   searchUsers,
   getFriendshipStatus
 } from '../models/Friend.js';
+import { findUserById } from '../models/User.js';
 
-const router = express.Router();
+const createFriendRouter = (io) => {
+  const router = express.Router();
 
 // Get all friends
 router.get('/', authMiddleware, async (req, res) => {
@@ -95,6 +97,21 @@ router.post('/request', authMiddleware, async (req, res) => {
     }
 
     const result = await sendFriendRequest(req.user.id, friendId);
+
+    // Emit WebSocket event to receiver
+    const sender = await findUserById(req.user.id);
+    if (io && sender) {
+      io.to(`user-${friendId}`).emit('friend_request_received', {
+        id: result.requestId,
+        nickname: sender.nickname,
+        avatar: sender.avatar_url,
+        handle: sender.handle || `@${sender.nickname}`,
+        studentId: sender.student_id,
+        requestedAt: new Date().toISOString()
+      });
+      console.log(`📨 Friend request notification sent to user ${friendId}`);
+    }
+
     res.json(result);
   } catch (error) {
     console.error('Send friend request error:', error);
@@ -115,6 +132,43 @@ router.post('/accept', authMiddleware, async (req, res) => {
     }
 
     const result = await acceptFriendRequest(req.user.id, friendId);
+
+    // Emit WebSocket event to both users
+    const [accepter, requester] = await Promise.all([
+      findUserById(req.user.id),
+      findUserById(friendId)
+    ]);
+
+    if (io && accepter && requester) {
+      // Notify the original requester (friendId) that their request was accepted
+      io.to(`user-${friendId}`).emit('friend_accepted', {
+        friend: {
+          id: accepter.id,
+          nickname: accepter.nickname,
+          avatar: accepter.avatar_url,
+          handle: accepter.handle || `@${accepter.nickname}`,
+          studentId: accepter.student_id,
+          email: accepter.email,
+          isOnline: true // TODO: track online status
+        }
+      });
+
+      // Notify the accepter (current user) - for real-time update if they have multiple sessions
+      io.to(`user-${req.user.id}`).emit('friend_accepted', {
+        friend: {
+          id: requester.id,
+          nickname: requester.nickname,
+          avatar: requester.avatar_url,
+          handle: requester.handle || `@${requester.nickname}`,
+          studentId: requester.student_id,
+          email: requester.email,
+          isOnline: true
+        }
+      });
+
+      console.log(`✅ Friend acceptance notifications sent to users ${friendId} and ${req.user.id}`);
+    }
+
     res.json(result);
   } catch (error) {
     console.error('Accept friend request error:', error);
@@ -165,4 +219,7 @@ router.delete('/:friendId', authMiddleware, async (req, res) => {
   }
 });
 
-export default router;
+  return router;
+};
+
+export default createFriendRouter;

@@ -208,4 +208,17 @@ export const setupSocketIO = (io) => {
       console.log(`✗ User disconnected: ${socket.userData.nickname}`);
     });
   });
+
+  // Helper function to emit friend events
+  io.emitFriendRequest = (receiverId, senderData) => {
+    io.to(`user-${receiverId}`).emit('friend_request_received', {
+      sender: senderData
+    });
+  };
+
+  io.emitFriendAccepted = (userId, friendData) => {
+    io.to(`user-${userId}`).emit('friend_accepted', {
+      friend: friendData
+    });
+  };
 };

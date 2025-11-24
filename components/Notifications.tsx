@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bell, Heart, MessageCircle, UserPlus, Star, Check, X } from 'lucide-react';
 import { friendAPI } from '../services/api/index.js';
+import socketService from '../services/socket.js';
 
 interface FriendRequest {
   id: string;
@@ -36,6 +37,18 @@ const Notifications: React.FC<NotificationsProps> = ({ onFriendAccepted }) => {
 
   useEffect(() => {
     loadFriendRequests();
+
+    // Listen for real-time friend requests
+    const handleNewFriendRequest = (data: FriendRequest) => {
+      console.log('📨 Real-time friend request received:', data);
+      setFriendRequests(prev => [data, ...prev]);
+    };
+
+    socketService.on('friend_request_received', handleNewFriendRequest);
+
+    return () => {
+      socketService.off('friend_request_received', handleNewFriendRequest);
+    };
   }, []);
 
   const loadFriendRequests = async () => {

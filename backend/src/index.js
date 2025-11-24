@@ -6,7 +6,7 @@ import { config } from './config/index.js';
 import authRoutes from './routes/auth.js';
 import chatRoutes from './routes/chat.js';
 import clubRoutes from './routes/club.js';
-import friendRoutes from './routes/friend.js';
+import createFriendRouter from './routes/friend.js';
 import { setupSocketIO } from './config/socket.js';
 import { runMigrations } from './utils/migrate.js';
 
@@ -36,7 +36,7 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/clubs', clubRoutes);
-app.use('/api/friends', friendRoutes);
+app.use('/api/friends', createFriendRouter(io));
 
 // Setup Socket.IO
 setupSocketIO(io);

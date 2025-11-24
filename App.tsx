@@ -166,11 +166,27 @@ function App() {
       console.log('Connecting to WebSocket with token:', authToken.substring(0, 20) + '...');
       socketService.connect(authToken);
 
+      // Listen for friend request notifications
+      socketService.on('friend_request_received', (data) => {
+        console.log('📨 Received friend request:', data);
+        loadPendingRequestsCount();
+        // Optionally show a toast notification
+      });
+
+      // Listen for friend acceptance notifications
+      socketService.on('friend_accepted', (data) => {
+        console.log('✅ Friend request accepted:', data);
+        loadFriends();
+        loadPendingRequestsCount();
+      });
+
       return () => {
+        socketService.off('friend_request_received');
+        socketService.off('friend_accepted');
         socketService.disconnect();
       };
     }
-  }, [user, authToken]);
+  }, [user, authToken, loadFriends, loadPendingRequestsCount]);
 
   // Load clubs when user logs in
   useEffect(() => {
