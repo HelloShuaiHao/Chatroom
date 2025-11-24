@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Message, User, Room } from '../types';
-import { Send, Image as ImageIcon, Smile, ArrowLeft, Users, Phone, Video, MoreVertical, X } from 'lucide-react';
+import { Message, User, Room, Reaction } from '../types';
+import { Send, Image as ImageIcon, Smile, ArrowLeft, Users, Phone, Video, MoreVertical, X, Reply, SmilePlus, CornerUpLeft } from 'lucide-react';
 import socketService from '../services/socket.js';
 import { chatAPI } from '../services/api/index.js';
 
@@ -9,19 +9,24 @@ interface ChatRoomProps {
   currentUser: User;
   messages: Message[];
   onSendMessage: (msg: Message) => void;
+  onUpdateMessage?: (msg: Message) => void;
   onLoadMessages: (roomId: string, messages: Message[]) => void;
   onBack: () => void;
 }
 
 const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🎉', '👀', '🚀', '💯', '👋', '✨'];
+const QUICK_REACTIONS = ['👍', '❤️', '😂', '🔥', '👀'];
 
-const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSendMessage, onLoadMessages, onBack }) => {
+const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSendMessage, onUpdateMessage, onLoadMessages, onBack }) => {
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [isAttaching, setIsAttaching] = useState(false);
   const [onlineCount, setOnlineCount] = useState(room.activeUsers || 0);
+  const [hoveredMessageId, setHoveredMessageId] = useState<string | null>(null);
+  const [showReactionPicker, setShowReactionPicker] = useState<string | null>(null);
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -122,6 +127,12 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
       content: inputText,
       timestamp: Date.now(),
       type: 'text',
+      replyTo: replyingTo ? {
+        id: replyingTo.id,
+        senderName: replyingTo.senderName,
+        content: replyingTo.content,
+        type: replyingTo.type,
+      } : undefined,
     };
 
     // Add to local state immediately for instant feedback
@@ -135,6 +146,54 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
 
     setInputText('');
     setShowEmojiPicker(false);
+    setReplyingTo(null);
+  };
+
+  // Handle adding/removing reactions
+  const handleReaction = (messageId: string, emoji: string) => {
+    const message = messages.find(m => m.id === messageId);
+    if (!message) return;
+
+    const updatedMessage = { ...message };
+    if (!updatedMessage.reactions) {
+      updatedMessage.reactions = [];
+    }
+
+    const existingReaction = updatedMessage.reactions.find(r => r.emoji === emoji);
+
+    if (existingReaction) {
+      // Toggle user's reaction
+      const userIndex = existingReaction.users.indexOf(currentUser.id);
+      if (userIndex > -1) {
+        existingReaction.users.splice(userIndex, 1);
+        existingReaction.count--;
+        if (existingReaction.count === 0) {
+          updatedMessage.reactions = updatedMessage.reactions.filter(r => r.emoji !== emoji);
+        }
+      } else {
+        existingReaction.users.push(currentUser.id);
+        existingReaction.count++;
+      }
+    } else {
+      // Add new reaction
+      updatedMessage.reactions.push({
+        emoji,
+        users: [currentUser.id],
+        count: 1,
+      });
+    }
+
+    // Update existing message, not create new one
+    if (onUpdateMessage) {
+      onUpdateMessage(updatedMessage);
+    }
+    setShowReactionPicker(null);
+  };
+
+  // Handle reply to message
+  const handleReply = (message: Message) => {
+    setReplyingTo(message);
+    inputRef.current?.focus();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -257,20 +316,77 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
         {messages.map((msg, index) => {
           const isMe = msg.senderId === currentUser.id;
           const showAvatar = !isMe && (index === 0 || messages[index - 1].senderId !== msg.senderId);
+          const isHovered = hoveredMessageId === msg.id;
 
           return (
-            <div key={msg.id} className={`flex gap-3 items-end ${isMe ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom-2 duration-300`}>
+            <div
+              key={msg.id}
+              className={`flex gap-3 ${isMe ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom-2 duration-300 group relative`}
+              onMouseEnter={() => setHoveredMessageId(msg.id)}
+              onMouseLeave={() => setHoveredMessageId(null)}
+            >
               {!isMe && (
-                <div className="w-9 flex-shrink-0">
+                <div className="w-9 flex-shrink-0 flex items-start" style={{ paddingTop: showAvatar ? '26px' : '0' }}>
                   {showAvatar ? (
                     <img src={msg.senderAvatar} className="w-9 h-9 rounded-full shadow-sm" alt={msg.senderName} />
                   ) : <div className="w-9" />}
                 </div>
               )}
 
-              <div className={`max-w-[70%] space-y-1 ${isMe ? 'items-end' : 'items-start'}`}>
+              <div className={`max-w-[70%] space-y-1 flex flex-col ${isMe ? 'items-end' : 'items-start'} relative`}>
                  {showAvatar && <span className="text-sm text-gray-500 ml-1 font-medium">{msg.senderName}</span>}
 
+                 {/* Reply Preview */}
+                 {msg.replyTo && (
+                   <div className={`px-3 py-2 mb-1 rounded-lg border-l-2 ${isMe ? 'border-gray-500 bg-gray-700/80' : 'border-gray-300 bg-gray-50'} text-xs`}>
+                     <div className={`font-medium ${isMe ? 'text-gray-200' : 'text-gray-600'} flex items-center gap-1`}>
+                       <CornerUpLeft size={12} />
+                       {msg.replyTo.senderName}
+                     </div>
+                     <div className={`${isMe ? 'text-gray-300' : 'text-gray-500'} truncate`}>
+                       {msg.replyTo.type === 'image' ? '🖼️ Image' : msg.replyTo.content}
+                     </div>
+                   </div>
+                 )}
+
+                 {/* Message Content with Actions */}
+                 <div className="relative">
+                   {/* Message Actions (hover) - positioned on the side */}
+                   {isHovered && (
+                     <div className={`absolute ${isMe ? '-left-14' : '-right-14'} top-1/2 -translate-y-1/2 flex ${isMe ? 'flex-row-reverse' : 'flex-row'} gap-1 bg-white border border-gray-200 rounded-lg shadow-lg p-1 z-10 opacity-0 group-hover:opacity-100 transition-opacity`}>
+                       <button
+                         onClick={() => handleReply(msg)}
+                         className="p-1.5 hover:bg-gray-100 rounded text-gray-600 transition"
+                         title="Reply"
+                       >
+                         <Reply size={16} />
+                       </button>
+                       <button
+                         onClick={() => setShowReactionPicker(showReactionPicker === msg.id ? null : msg.id)}
+                         className="p-1.5 hover:bg-gray-100 rounded text-gray-600 transition"
+                         title="Add reaction"
+                       >
+                         <SmilePlus size={16} />
+                       </button>
+                     </div>
+                   )}
+
+                   {/* Reaction Picker */}
+                   {showReactionPicker === msg.id && (
+                     <div className={`absolute ${isMe ? 'right-0' : 'left-0'} -top-12 bg-white border border-gray-200 rounded-lg shadow-xl p-2 flex gap-1 z-20 animate-in zoom-in-95 duration-150`}>
+                       {QUICK_REACTIONS.map(emoji => (
+                         <button
+                           key={emoji}
+                           onClick={() => handleReaction(msg.id, emoji)}
+                           className="text-xl p-2 hover:bg-gray-100 rounded-lg transition"
+                         >
+                           {emoji}
+                         </button>
+                       ))}
+                     </div>
+                   )}
+
+                 {/* Message Content */}
                  {msg.type === 'image' ? (
                    <img
                      src={msg.content}
@@ -288,6 +404,32 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
                      {msg.content}
                    </div>
                  )}
+                 </div>
+
+                 {/* Reactions */}
+                 {msg.reactions && msg.reactions.length > 0 && (
+                   <div className="flex flex-wrap gap-1 mt-1">
+                     {msg.reactions.map((reaction) => {
+                       const hasReacted = reaction.users.includes(currentUser.id);
+                       return (
+                         <button
+                           key={reaction.emoji}
+                           onClick={() => handleReaction(msg.id, reaction.emoji)}
+                           className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition-all
+                             ${hasReacted
+                               ? 'bg-blue-100 border border-blue-300 text-blue-700'
+                               : 'bg-gray-100 border border-gray-200 text-gray-700 hover:bg-gray-200'
+                             }
+                           `}
+                         >
+                           <span>{reaction.emoji}</span>
+                           <span>{reaction.count}</span>
+                         </button>
+                       );
+                     })}
+                   </div>
+                 )}
+
                  <div className={`text-xs text-gray-400 ${isMe ? 'text-right mr-1' : 'ml-1'}`}>
                     {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                  </div>
@@ -317,6 +459,27 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
 
       {/* Input */}
       <div className="p-6 bg-white border-t border-gray-50 relative">
+        {/* Reply Preview */}
+        {replyingTo && (
+          <div className="mb-3 px-4 py-3 bg-gray-50 rounded-lg border-l-4 border-blue-500 flex items-center justify-between">
+            <div className="flex-1">
+              <div className="text-xs font-medium text-blue-600 mb-1 flex items-center gap-1">
+                <Reply size={12} />
+                Replying to {replyingTo.senderName}
+              </div>
+              <div className="text-sm text-gray-600 truncate">
+                {replyingTo.type === 'image' ? '🖼️ Image' : replyingTo.content}
+              </div>
+            </div>
+            <button
+              onClick={() => setReplyingTo(null)}
+              className="p-1 hover:bg-gray-200 rounded-full transition"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
         {/* Emoji Picker */}
         {showEmojiPicker && (
           <div className="absolute bottom-24 left-6 bg-white border border-gray-100 shadow-xl rounded-2xl p-4 w-64 grid grid-cols-4 gap-2 z-30 animate-in zoom-in-95 duration-200">
@@ -357,7 +520,7 @@ const ChatRoom: React.FC<ChatRoomProps> = ({ room, currentUser, messages, onSend
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             placeholder={`Message ${room.isPrivate ? room.name : '#' + room.name.toLowerCase().replace(/\s/g, '-')}`}
-            className="flex-1 bg-transparent outline-none text-gray-700 placeholder-gray-400 px-2 text-sm font-medium h-10"
+            className="flex-1 bg-transparent outline-none text-gray-700 placeholder-gray-400 px-2 text-base font-medium h-10"
           />
 
           <button

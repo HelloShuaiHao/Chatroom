@@ -317,6 +317,16 @@ function App() {
     }));
   };
 
+  const handleUpdateMessage = (msg: Message) => {
+    if (!activeRoomId) return;
+    setMessages(prev => ({
+      ...prev,
+      [activeRoomId]: (prev[activeRoomId] || []).map(m =>
+        m.id === msg.id ? msg : m
+      )
+    }));
+  };
+
   const handleLoadMessages = (roomId: string, loadedMessages: Message[]) => {
     setMessages(prev => ({
       ...prev,
@@ -358,6 +368,7 @@ function App() {
             currentUser={user!}
             messages={messages[activeRoomId!] || []}
             onSendMessage={handleSendMessage}
+            onUpdateMessage={handleUpdateMessage}
             onLoadMessages={handleLoadMessages}
             onBack={handleBackToDashboard}
           />

@@ -17,6 +17,12 @@ export interface User {
   status?: string;
 }
 
+export interface Reaction {
+  emoji: string;
+  users: string[]; // Array of user IDs who reacted
+  count: number;
+}
+
 export interface Message {
   id: string;
   senderId: string;
@@ -26,6 +32,13 @@ export interface Message {
   timestamp: number;
   type: 'text' | 'image' | 'emoji';
   isAi?: boolean;
+  reactions?: Reaction[]; // Emoji reactions
+  replyTo?: {
+    id: string;
+    senderName: string;
+    content: string;
+    type: 'text' | 'image';
+  }; // Reply to another message
 }
 
 export interface Room {
