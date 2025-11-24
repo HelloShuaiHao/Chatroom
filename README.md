@@ -63,9 +63,9 @@ A full-stack web application for university students to connect through shared i
    ```
 
 4. **Access the application**
-   - Frontend: http://localhost
-   - Backend API: http://localhost:3000
-   - Database: localhost:3306
+   - Frontend: http://localhost:8080
+   - Backend API: http://localhost:13000
+   - Database: localhost:13306
 
 ### Option 2: Local Development
 
@@ -98,13 +98,13 @@ A full-stack web application for university students to connect through shared i
 
 1. **Install dependencies**
    ```bash
-   cd ..  # Back to project root
+   cd frontend
    npm install
    ```
 
 2. **Configure environment**
    ```bash
-   cp .env.example .env.local
+   cp ../.env.example .env.local
    # Edit VITE_API_URL and VITE_WS_URL if needed
    ```
 
@@ -289,36 +289,50 @@ VITE_WS_URL=http://localhost:3000
 
 ```
 univibe---campus-interest-community/
-├── backend/
+├── frontend/                # Frontend application
 │   ├── src/
-│   │   ├── config/         # Database & Socket.io config
-│   │   ├── middleware/     # Auth middleware
-│   │   ├── models/         # User & Chat models
-│   │   ├── routes/         # API routes
-│   │   ├── utils/          # Helper functions
-│   │   └── index.js        # Server entry point
+│   │   ├── components/      # React components
+│   │   ├── services/        # API & WebSocket clients
+│   │   ├── App.tsx          # Main app component
+│   │   ├── index.tsx        # Entry point
+│   │   └── types.ts         # TypeScript types
+│   ├── index.html
+│   ├── Dockerfile           # Frontend Dockerfile
+│   ├── nginx.conf          # Nginx configuration
+│   ├── vite.config.ts
+│   └── package.json
+├── backend/                 # Backend API
+│   ├── src/
+│   │   ├── config/          # Database & Socket.io config
+│   │   ├── middleware/      # Auth middleware
+│   │   ├── models/          # User & Chat models
+│   │   ├── routes/          # API routes
+│   │   ├── utils/           # Helper functions
+│   │   └── index.js         # Server entry point
 │   ├── db/
-│   │   └── init.sql        # Database schema
+│   │   └── init.sql         # Database schema
 │   ├── Dockerfile
 │   └── package.json
-├── components/             # React components
-├── services/
-│   ├── api/               # HTTP API client
-│   └── socket.js          # WebSocket client
+├── docs/                    # Documentation
+│   ├── DEPLOYMENT.md
+│   ├── DEMO_ACCOUNTS.md
+│   └── IMPLEMENTATION_SUMMARY.md
+├── scripts/                 # Utility scripts
+│   └── rebuild-frontend.sh
+├── openspec/               # OpenSpec changes
 ├── docker-compose.yml
-├── Dockerfile             # Frontend Dockerfile
-├── nginx.conf            # Nginx configuration
-└── package.json
+├── .env.example
+└── README.md
 
 ```
 
 ## Docker Services
 
-| Service | Port | Description |
-|---------|------|-------------|
-| `frontend` | 80 | React app served by Nginx |
-| `backend` | 3000 | Node.js API + WebSocket server |
-| `db` | 3306 | MySQL 8.0 database |
+| Service | Internal Port | External Port | Description |
+|---------|---------------|---------------|-------------|
+| `frontend` | 80 | 8080 | React app served by Nginx |
+| `backend` | 3000 | 13000 | Node.js API + WebSocket server |
+| `db` | 3306 | 13306 | MySQL 8.0 database |
 
 ## Development Tips
 
