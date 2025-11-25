@@ -47,9 +47,10 @@ Mac:
 
 在项目文件夹中，运行这个命令：
 
-
 docker-compose up --build
 
+为了修复数据库乱码 启动：
+docker-compose down && docker volume rm 5731_mysql-data && docker-compose up -d
 
 等待 3-5 分钟，你会看到类似这样的信息：
 
@@ -103,7 +104,7 @@ Charlie 暂无好友
 
 
 ---
-关于架构图，可以放在ppt里的展示图参考：docs/diagrams/image 文件夹。
+关于架构图，可以放在ppt里的展示图参考：/image 文件夹。
 
 
 ### 1️⃣ 注册登录 只能使用university.edu的邮箱后缀
