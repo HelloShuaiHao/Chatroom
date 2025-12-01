@@ -1,0 +1,116 @@
+@startuml UniVibe Component Architecture
+!define RECTANGLE class
+
+skinparam componentStyle rectangle
+skinparam backgroundColor #FEFEFE
+skinparam shadowing false
+
+title UniVibe - 技术组件架构图 / Technical Component Architecture
+
+' Frontend Layer
+package "Frontend Layer\n前端层" #E3F2FD {
+    component "React 19.2" as React #42A5F5
+    component "TypeScript" as TS #3178C6
+    component "Vite Build Tool" as Vite #646CFF
+    component "React Router\n路由管理" as Router #CA4245
+    component "Socket.IO Client\n实时通信客户端" as SocketClient #010101
+    component "Axios\nHTTP 客户端" as Axios #5A29E4
+    component "Google OAuth\n谷歌登录" as GoogleOAuth #4285F4
+    component "Framer Motion\n动画库" as Motion #FF0055
+    component "Lucide Icons\n图标库" as Icons #F56565
+}
+
+' Backend Layer
+package "Backend Layer\n后端层" #FFF3E0 {
+    component "Node.js 18+\n运行环境" as NodeJS #339933
+    component "Express.js\nWeb 框架" as Express #000000
+    component "Socket.IO Server\nWebSocket 服务" as SocketServer #010101
+    component "JWT Authentication\n身份认证" as JWT #000000
+    component "BCrypt\n密码加密" as BCrypt #338033
+    component "Google Auth Library\n谷歌认证库" as GoogleAuth #4285F4
+    component "MySQL2 Driver\n数据库驱动" as MySQL2 #00758F
+    component "CORS\n跨域处理" as CORS #6DB33F
+}
+
+' Database Layer
+package "Database Layer\n数据库层" #F3E5F5 {
+    database "MySQL 8.0\n关系型数据库" as MySQL #00758F {
+        component "Users Table\n用户表" as UsersTable
+        component "ChatRooms Table\n聊天室表" as ChatRoomsTable
+        component "Messages Table\n消息表" as MessagesTable
+        component "Clubs Table\n社团表" as ClubsTable
+        component "Friendships Table\n好友关系表" as FriendshipsTable
+    }
+}
+
+' DevOps Layer
+package "DevOps & Deployment\n部署层" #E8F5E9 {
+    component "Docker\n容器化" as Docker #2496ED
+    component "Docker Compose\n编排工具" as Compose #2496ED
+    component "Nginx\n反向代理" as Nginx #009639
+}
+
+' Connections - Frontend Internal
+React -down-> Router : uses
+React -down-> SocketClient : uses
+React -down-> Axios : uses
+React -down-> Motion : uses
+React -down-> Icons : uses
+React -down-> GoogleOAuth : uses
+TS -down-> React : types
+
+' Connections - Frontend to Backend
+SocketClient -down-> SocketServer : WebSocket\nConnection
+Axios -down-> Express : RESTful\nAPI Calls
+GoogleOAuth -down-> GoogleAuth : OAuth\nVerification
+
+' Connections - Backend Internal
+NodeJS -down-> Express : runtime
+Express -down-> JWT : auth
+Express -down-> BCrypt : password
+Express -down-> CORS : middleware
+Express -down-> SocketServer : integrates
+Express -down-> MySQL2 : queries
+
+' Connections - Backend to Database
+MySQL2 -down-> MySQL : connects
+JWT -down-> MySQL : user\nvalidation
+GoogleAuth -down-> MySQL : user\nverification
+
+' Connections - DevOps
+Docker -down-> Nginx : containerizes
+Docker -down-> NodeJS : containerizes
+Docker -down-> MySQL : containerizes
+Compose -down-> Docker : orchestrates
+
+note right of React
+  <b>前端技术栈</b>
+  • Single Page Application
+  • Real-time Updates
+  • Responsive Design
+  • Google OAuth Integration
+end note
+
+note right of Express
+  <b>后端技术栈</b>
+  • RESTful API
+  • WebSocket Support
+  • JWT Authentication
+  • Bcrypt Password Hashing
+end note
+
+note right of MySQL
+  <b>数据库特性</b>
+  • UTF-8 支持
+  • 关系型数据存储
+  • ACID 事务
+end note
+
+note right of Docker
+  <b>容器化部署</b>
+  • 一键启动
+  • 环境隔离
+  • 易于部署
+end note
+
+@enduml

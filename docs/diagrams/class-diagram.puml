@@ -1,0 +1,322 @@
+@startuml UniVibe Class Diagram
+!define ENTITY class
+
+skinparam classAttributeIconSize 0
+skinparam backgroundColor #FEFEFE
+skinparam shadowing false
+skinparam linetype ortho
+
+title UniVibe 系统类图 / System Class Diagram
+
+' ====== Core Domain Classes ======
+
+class User {
+    - id: String (UUID)
+    - studentId: String
+    - email: String
+    - passwordHash: String
+    - nickname: String
+    - avatarUrl: String
+    - interests: String[]
+    - oauthProvider: String
+    - oauthId: String
+    - createdAt: DateTime
+    __
+    + register(email, password, studentId): User
+    + login(email, password): Token
+    + loginWithGoogle(oauthToken): Token
+    + updateProfile(nickname, avatar): void
+    + addInterest(interest): void
+    + removeInterest(interest): void
+    + changePassword(oldPass, newPass): void
+}
+
+class Message {
+    - id: String (UUID)
+    - senderId: String
+    - receiverId: String
+    - roomId: String
+    - messageType: MessageType
+    - content: String
+    - sentAt: DateTime
+    __
+    + send(): void
+    + edit(newContent): void
+    + delete(): void
+    + isDirectMessage(): boolean
+    + isRoomMessage(): boolean
+}
+
+enum MessageType {
+    TEXT
+    IMAGE
+    EMOJI
+}
+
+class ChatRoom {
+    - roomId: String
+    - name: String
+    - category: String
+    - description: String
+    - activeMembers: Set<User>
+    __
+    + join(user): void
+    + leave(user): void
+    + broadcastMessage(message): void
+    + getActiveMembers(): User[]
+    + getMemberCount(): int
+}
+
+class RoomMembership {
+    - id: int
+    - roomId: String
+    - userId: String
+    - joinedAt: DateTime
+    __
+    + isActive(): boolean
+    + getDuration(): TimeSpan
+}
+
+class Friendship {
+    - id: int
+    - userId: String
+    - friendId: String
+    - createdAt: DateTime
+    __
+    + remove(): void
+    + getDuration(): TimeSpan
+}
+
+class FriendRequest {
+    - id: int
+    - senderId: String
+    - receiverId: String
+    - status: RequestStatus
+    - createdAt: DateTime
+    - updatedAt: DateTime
+    __
+    + accept(): Friendship
+    + reject(): void
+    + cancel(): void
+    + isPending(): boolean
+}
+
+enum RequestStatus {
+    PENDING
+    ACCEPTED
+    REJECTED
+}
+
+class Club {
+    - id: int
+    - name: String
+    - description: String
+    - category: String
+    - coverImage: String
+    - memberCount: int
+    - createdAt: DateTime
+    __
+    + addMember(user): void
+    + removeMember(user): void
+    + updateInfo(name, desc): void
+    + getMembers(): User[]
+    + incrementMemberCount(): void
+    + decrementMemberCount(): void
+}
+
+class ClubMembership {
+    - id: int
+    - clubId: int
+    - userId: String
+    - role: ClubRole
+    - joinedAt: DateTime
+    __
+    + promote(): void
+    + demote(): void
+    + isAdmin(): boolean
+    + leave(): void
+}
+
+enum ClubRole {
+    ADMIN
+    MEMBER
+}
+
+' ====== Service Classes ======
+
+class AuthService {
+    - jwtSecret: String
+    - tokenExpiry: String
+    __
+    + generateToken(user): String
+    + verifyToken(token): User
+    + hashPassword(password): String
+    + comparePassword(password, hash): boolean
+    + verifyGoogleToken(token): GoogleUser
+}
+
+class ChatService {
+    - socketServer: SocketIO
+    - messageRepository: Repository
+    __
+    + sendMessage(message): void
+    + getRoomMessages(roomId, limit): Message[]
+    + getPrivateMessages(userId, friendId): Message[]
+    + broadcastToRoom(roomId, message): void
+    + notifyTyping(userId, roomId): void
+}
+
+class UserService {
+    - userRepository: Repository
+    __
+    + createUser(userData): User
+    + getUserById(id): User
+    + updateUser(id, data): User
+    + searchUsers(query): User[]
+    + validateEmail(email): boolean
+}
+
+class FriendService {
+    - friendRepository: Repository
+    - requestRepository: Repository
+    __
+    + sendFriendRequest(senderId, receiverId): FriendRequest
+    + acceptRequest(requestId): Friendship
+    + getFriends(userId): User[]
+    + removeFriend(userId, friendId): void
+    + getPendingRequests(userId): FriendRequest[]
+}
+
+class ClubService {
+    - clubRepository: Repository
+    - memberRepository: Repository
+    __
+    + createClub(clubData): Club
+    + getClubById(id): Club
+    + getAllClubs(): Club[]
+    + joinClub(userId, clubId): void
+    + leaveClub(userId, clubId): void
+    + getClubMembers(clubId): User[]
+}
+
+' ====== Repository Classes ======
+
+interface Repository<T> {
+    + findById(id): T
+    + findAll(): T[]
+    + save(entity): T
+    + update(id, data): T
+    + delete(id): void
+}
+
+class UserRepository {
+    + findByEmail(email): User
+    + findByStudentId(studentId): User
+    + findByOAuthId(provider, id): User
+}
+
+class MessageRepository {
+    + findByRoomId(roomId, limit): Message[]
+    + findPrivateMessages(userId, friendId): Message[]
+    + deleteMessage(id): void
+}
+
+class ClubRepository {
+    + findByCategory(category): Club[]
+    + findByName(name): Club
+}
+
+' ====== WebSocket Handler ======
+
+class SocketHandler {
+    - io: SocketIO
+    - chatService: ChatService
+    __
+    + onConnection(socket): void
+    + onDisconnect(socket): void
+    + onJoinRoom(socket, roomId): void
+    + onLeaveRoom(socket, roomId): void
+    + onSendMessage(socket, message): void
+    + onTyping(socket, roomId): void
+}
+
+' ====== Relationships ======
+
+' User relationships
+User "1" -- "0..*" Message : sends >
+User "1" -- "0..*" RoomMembership : joins >
+User "1" -- "0..*" Friendship : has >
+User "1" -- "0..*" FriendRequest : sends/receives >
+User "1" -- "0..*" ClubMembership : member of >
+
+' Message relationships
+Message -- MessageType : has
+
+' ChatRoom relationships
+ChatRoom "1" -- "0..*" RoomMembership : contains >
+ChatRoom "1" -- "0..*" Message : stores >
+
+' Club relationships
+Club "1" -- "0..*" ClubMembership : has >
+
+' Membership relationships
+ClubMembership -- ClubRole : has
+FriendRequest -- RequestStatus : has
+
+' Service dependencies
+AuthService ..> User : authenticates
+ChatService ..> Message : manages
+ChatService ..> ChatRoom : manages
+UserService ..> User : manages
+FriendService ..> Friendship : manages
+FriendService ..> FriendRequest : manages
+ClubService ..> Club : manages
+ClubService ..> ClubMembership : manages
+
+' Repository implementations
+UserRepository ..|> Repository
+MessageRepository ..|> Repository
+ClubRepository ..|> Repository
+
+' Service to Repository dependencies
+UserService ..> UserRepository : uses
+ChatService ..> MessageRepository : uses
+ClubService ..> ClubRepository : uses
+FriendService ..> UserRepository : uses
+
+' WebSocket Handler dependencies
+SocketHandler ..> ChatService : uses
+SocketHandler ..> UserService : uses
+
+note top of User
+  <b>核心用户实体</b>
+  • 支持邮箱+密码注册
+  • 支持 Google OAuth 登录
+  • 兴趣标签系统
+  • 头像和昵称自定义
+end note
+
+note top of ChatService
+  <b>聊天服务</b>
+  • WebSocket 实时通信
+  • 支持聊天室和私聊
+  • 消息持久化
+  • 在线状态管理
+end note
+
+note right of SocketHandler
+  <b>WebSocket 处理器</b>
+  • Socket.IO 实现
+  • 房间管理
+  • 实时消息推送
+  • 输入状态广播
+end note
+
+note bottom of Repository
+  <b>数据访问层</b>
+  • 统一的 CRUD 接口
+  • MySQL 数据库
+  • 支持复杂查询
+end note
+
+@enduml

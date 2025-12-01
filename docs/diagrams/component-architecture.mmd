@@ -1,0 +1,88 @@
+graph TB
+    subgraph Frontend["Frontend Layer 前端层"]
+        React["React 19.2<br/>UI Framework"]
+        TS["TypeScript<br/>Type Safety"]
+        Vite["Vite<br/>Build Tool"]
+        Router["React Router<br/>路由管理"]
+        SocketClient["Socket.IO Client<br/>实时通信"]
+        Axios["Axios<br/>HTTP Client"]
+        GoogleOAuth["Google OAuth<br/>谷歌登录"]
+        Motion["Framer Motion<br/>动画库"]
+        Icons["Lucide Icons<br/>图标库"]
+    end
+
+    subgraph Backend["Backend Layer 后端层"]
+        NodeJS["Node.js 18+<br/>Runtime"]
+        Express["Express.js<br/>Web Framework"]
+        SocketServer["Socket.IO Server<br/>WebSocket"]
+        JWT["JWT<br/>Authentication"]
+        BCrypt["BCrypt<br/>Password Hash"]
+        GoogleAuth["Google Auth Library<br/>OAuth验证"]
+        MySQL2["MySQL2<br/>Database Driver"]
+        CORS["CORS<br/>跨域处理"]
+    end
+
+    subgraph Database["Database Layer 数据库层"]
+        MySQL[("MySQL 8.0<br/>Database")]
+        UsersTable["Users Table 用户表"]
+        ChatRoomsTable["ChatRooms Table 聊天室表"]
+        MessagesTable["Messages Table 消息表"]
+        ClubsTable["Clubs Table 社团表"]
+        FriendshipsTable["Friendships Table 好友表"]
+    end
+
+    subgraph DevOps["DevOps & Deployment 部署层"]
+        Docker["Docker<br/>容器化"]
+        Compose["Docker Compose<br/>编排"]
+        Nginx["Nginx<br/>反向代理/静态服务"]
+    end
+
+    %% Frontend connections
+    React --> Router
+    React --> SocketClient
+    React --> Axios
+    React --> Motion
+    React --> Icons
+    React --> GoogleOAuth
+    TS --> React
+
+    %% Frontend to Backend
+    SocketClient -->|WebSocket| SocketServer
+    Axios -->|REST API| Express
+    GoogleOAuth -->|OAuth| GoogleAuth
+
+    %% Backend connections
+    NodeJS --> Express
+    Express --> JWT
+    Express --> BCrypt
+    Express --> CORS
+    Express --> SocketServer
+    Express --> MySQL2
+
+    %% Backend to Database
+    MySQL2 --> MySQL
+    JWT -.->|Validation| MySQL
+    GoogleAuth -.->|Verification| MySQL
+
+    MySQL --> UsersTable
+    MySQL --> ChatRoomsTable
+    MySQL --> MessagesTable
+    MySQL --> ClubsTable
+    MySQL --> FriendshipsTable
+
+    %% DevOps connections
+    Compose --> Docker
+    Docker -->|Containerize| Nginx
+    Docker -->|Containerize| NodeJS
+    Docker -->|Containerize| MySQL
+
+    %% Styling
+    classDef frontend fill:#E3F2FD,stroke:#1976D2,stroke-width:2px
+    classDef backend fill:#FFF3E0,stroke:#F57C00,stroke-width:2px
+    classDef database fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px
+    classDef devops fill:#E8F5E9,stroke:#388E3C,stroke-width:2px
+
+    class React,TS,Vite,Router,SocketClient,Axios,GoogleOAuth,Motion,Icons frontend
+    class NodeJS,Express,SocketServer,JWT,BCrypt,GoogleAuth,MySQL2,CORS backend
+    class MySQL,UsersTable,ChatRoomsTable,MessagesTable,ClubsTable,FriendshipsTable database
+    class Docker,Compose,Nginx devops

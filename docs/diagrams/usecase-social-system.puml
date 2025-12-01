@@ -1,0 +1,121 @@
+@startuml UniVibe Use Case 2 - Social System
+left to right direction
+skinparam packageStyle rectangle
+skinparam backgroundColor #FEFEFE
+
+title Use Case 2: 社交系统 (Friend & Club System)
+
+actor "学生用户\nStudent User" as Student
+actor "社团管理员\nClub Admin" as ClubAdmin
+actor "系统\nSystem" as System
+
+rectangle "UniVibe 社交系统\nSocial System" {
+
+    ' Friend Management
+    package "好友管理\nFriend Management" {
+        usecase "搜索用户\nSearch Users" as UC1
+        usecase "查看用户资料\nView User Profile" as UC2
+        usecase "发送好友请求\nSend Friend Request" as UC3
+        usecase "接受好友请求\nAccept Friend Request" as UC4
+        usecase "拒绝好友请求\nReject Friend Request" as UC5
+        usecase "查看好友列表\nView Friends List" as UC6
+        usecase "发送私信\nSend Private Message" as UC7
+        usecase "删除好友\nRemove Friend" as UC8
+    }
+
+    ' Club Management
+    package "社团管理\nClub Management" {
+        usecase "浏览社团列表\nBrowse Clubs" as UC9
+        usecase "查看社团详情\nView Club Details" as UC10
+        usecase "申请加入社团\nApply to Join Club" as UC11
+        usecase "查看社团成员\nView Club Members" as UC12
+        usecase "退出社团\nLeave Club" as UC13
+        usecase "创建社团\nCreate Club" as UC14
+        usecase "审核成员申请\nApprove Member Applications" as UC15
+        usecase "管理社团信息\nManage Club Info" as UC16
+    }
+
+    ' Profile Management
+    package "个人资料管理\nProfile Management" {
+        usecase "编辑个人资料\nEdit Profile" as UC17
+        usecase "上传头像\nUpload Avatar" as UC18
+        usecase "更新兴趣标签\nUpdate Interest Tags" as UC19
+        usecase "修改密码\nChange Password" as UC20
+    }
+}
+
+' Student relationships - Friend Management
+Student --> UC1
+Student --> UC2
+Student --> UC3
+Student --> UC4
+Student --> UC5
+Student --> UC6
+Student --> UC7
+Student --> UC8
+
+' Student relationships - Club Management
+Student --> UC9
+Student --> UC10
+Student --> UC11
+Student --> UC12
+Student --> UC13
+
+' Student relationships - Profile Management
+Student --> UC17
+Student --> UC18
+Student --> UC19
+Student --> UC20
+
+' Club Admin relationships
+ClubAdmin --> UC14
+ClubAdmin --> UC15
+ClubAdmin --> UC16
+ClubAdmin --> UC12
+
+' System relationships
+System --> UC4
+System --> UC15
+
+' Include relationships
+UC1 ..> UC2 : <<include>>
+UC3 ..> UC1 : <<include>>
+UC6 ..> UC7 : <<include>>
+UC9 ..> UC10 : <<include>>
+UC11 ..> UC10 : <<include>>
+UC17 ..> UC18 : <<extend>>
+UC17 ..> UC19 : <<extend>>
+
+note right of UC3
+  <b>好友系统特点:</b>
+  • 双向确认机制
+  • 好友状态管理
+  • 实时通知
+  • 隐私保护
+end note
+
+note right of UC11
+  <b>社团功能:</b>
+  • 多种兴趣类别
+  • 成员管理
+  • 活动发布
+  • 社团讨论区
+end note
+
+note bottom of UC17
+  <b>个人资料包含:</b>
+  • 昵称 Nickname
+  • 学号 Student ID
+  • 兴趣标签 Interest Tags
+  • 头像 Avatar
+  • 个人简介 Bio
+end note
+
+note left of System
+  <b>系统自动处理:</b>
+  • 发送通知
+  • 验证权限
+  • 更新状态
+end note
+
+@enduml

@@ -1,0 +1,81 @@
+@startuml UniVibe Use Case 1 - Chat System
+left to right direction
+skinparam packageStyle rectangle
+skinparam backgroundColor #FEFEFE
+
+title Use Case 1: 聊天系统 (Chat Room System)
+
+actor "学生用户\nStudent User" as Student
+actor "系统管理员\nSystem Admin" as Admin
+
+rectangle "UniVibe 聊天系统\nChat Room System" {
+
+    usecase "注册账号\nRegister Account" as UC1
+    usecase "登录系统\nLogin" as UC2
+    usecase "Google 快速登录\nGoogle OAuth Login" as UC3
+    usecase "浏览聊天室列表\nBrowse Chat Rooms" as UC4
+    usecase "加入聊天室\nJoin Chat Room" as UC5
+    usecase "发送消息\nSend Message" as UC6
+    usecase "接收实时消息\nReceive Real-time Messages" as UC7
+    usecase "发送图片\nSend Image" as UC8
+    usecase "查看在线用户\nView Online Users" as UC9
+    usecase "查看输入状态\nView Typing Status" as UC10
+    usecase "离开聊天室\nLeave Chat Room" as UC11
+    usecase "管理聊天室\nManage Chat Rooms" as UC12
+    usecase "删除不当消息\nDelete Inappropriate Messages" as UC13
+}
+
+' Student relationships
+Student --> UC1
+Student --> UC2
+Student --> UC3
+Student --> UC4
+Student --> UC5
+Student --> UC6
+Student --> UC7
+Student --> UC8
+Student --> UC9
+Student --> UC10
+Student --> UC11
+
+' Admin relationships
+Admin --> UC12
+Admin --> UC13
+
+' Include relationships
+UC2 ..> UC4 : <<include>>
+UC3 ..> UC4 : <<include>>
+UC5 ..> UC9 : <<include>>
+UC6 ..> UC7 : <<include>>
+
+' Extend relationships
+UC6 ..> UC8 : <<extend>>
+UC7 ..> UC10 : <<extend>>
+
+note right of UC1
+  <b>注册要求:</b>
+  • 使用大学邮箱 (.edu)
+  • 提供学号
+  • 设置密码
+  • 选择兴趣标签
+end note
+
+note right of UC6
+  <b>消息功能:</b>
+  • 文字消息
+  • 表情符号
+  • 图片分享
+  • 实时推送
+  • WebSocket 连接
+end note
+
+note bottom of UC5
+  <b>聊天室类型:</b>
+  • 音乐 Music
+  • 运动 Sports
+  • 游戏 Gaming
+  • 科技 Technology
+  • 阅读 Reading
+end note
+
+@enduml

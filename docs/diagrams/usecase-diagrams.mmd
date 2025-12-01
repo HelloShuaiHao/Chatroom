@@ -1,0 +1,113 @@
+%% UniVibe Use Case Diagrams - Mermaid Format
+%% 可以在 https://mermaid.live/ 查看
+
+%% ==========================================
+%% Use Case 1: 聊天系统 (Chat Room System)
+%% ==========================================
+
+graph LR
+    subgraph ChatSystem["聊天系统 Chat Room System"]
+        UC1[注册账号<br/>Register]
+        UC2[登录系统<br/>Login]
+        UC3[Google登录<br/>OAuth]
+        UC4[浏览聊天室<br/>Browse Rooms]
+        UC5[加入聊天室<br/>Join Room]
+        UC6[发送消息<br/>Send Message]
+        UC7[接收消息<br/>Receive Message]
+        UC8[发送图片<br/>Send Image]
+        UC9[查看在线用户<br/>View Online Users]
+        UC10[查看输入状态<br/>Typing Status]
+    end
+
+    Student((学生用户<br/>Student))
+    Admin((管理员<br/>Admin))
+
+    Student --> UC1
+    Student --> UC2
+    Student --> UC3
+    Student --> UC4
+    Student --> UC5
+    Student --> UC6
+    Student --> UC7
+    Student --> UC8
+    Student --> UC9
+    Student --> UC10
+
+    UC2 -.->|include| UC4
+    UC3 -.->|include| UC4
+    UC5 -.->|include| UC9
+    UC6 -.->|include| UC7
+    UC6 -.->|extend| UC8
+
+    classDef actor fill:#FFE082,stroke:#F57C00,stroke-width:3px
+    classDef usecase fill:#E1BEE7,stroke:#7B1FA2,stroke-width:2px
+
+    class Student,Admin actor
+    class UC1,UC2,UC3,UC4,UC5,UC6,UC7,UC8,UC9,UC10 usecase
+
+%% ==========================================
+%% Use Case 2: 社交系统 (Social System)
+%% 请复制此部分到新的Mermaid图表中单独显示
+%% ==========================================
+
+%%{
+%%  graph LR
+%%      subgraph SocialSystem["社交系统 Social System"]
+%%          direction TB
+%%
+%%          subgraph Friends["好友管理"]
+%%              F1[搜索用户<br/>Search]
+%%              F2[查看资料<br/>View Profile]
+%%              F3[发送好友请求<br/>Send Request]
+%%              F4[接受请求<br/>Accept]
+%%              F5[好友列表<br/>Friends List]
+%%              F6[发送私信<br/>Send DM]
+%%          end
+%%
+%%          subgraph Clubs["社团管理"]
+%%              C1[浏览社团<br/>Browse Clubs]
+%%              C2[查看详情<br/>View Details]
+%%              C3[申请加入<br/>Apply]
+%%              C4[查看成员<br/>View Members]
+%%              C5[管理社团<br/>Manage Club]
+%%          end
+%%
+%%          subgraph Profile["个人资料"]
+%%              P1[编辑资料<br/>Edit Profile]
+%%              P2[上传头像<br/>Upload Avatar]
+%%              P3[更新兴趣<br/>Update Interests]
+%%          end
+%%      end
+%%
+%%      Student2((学生<br/>Student))
+%%      ClubAdmin((社团管理员<br/>Club Admin))
+%%
+%%      Student2 --> F1
+%%      Student2 --> F2
+%%      Student2 --> F3
+%%      Student2 --> F4
+%%      Student2 --> F5
+%%      Student2 --> F6
+%%      Student2 --> C1
+%%      Student2 --> C2
+%%      Student2 --> C3
+%%      Student2 --> C4
+%%      Student2 --> P1
+%%      Student2 --> P2
+%%      Student2 --> P3
+%%
+%%      ClubAdmin --> C5
+%%      ClubAdmin --> C4
+%%
+%%      F1 -.->|include| F2
+%%      F3 -.->|include| F1
+%%      C1 -.->|include| C2
+%%      P1 -.->|extend| P2
+%%      P1 -.->|extend| P3
+%%
+%%      classDef actor fill:#FFE082,stroke:#F57C00,stroke-width:3px
+%%      classDef usecase fill:#B2DFDB,stroke:#00796B,stroke-width:2px
+%%
+%%      class Student2,ClubAdmin actor
+%%      class F1,F2,F3,F4,F5,F6,C1,C2,C3,C4,C5,P1,P2,P3 usecase
+%%}

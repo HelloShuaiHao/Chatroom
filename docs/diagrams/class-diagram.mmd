@@ -1,0 +1,291 @@
+classDiagram
+    %% UniVibe 系统类图 / System Class Diagram
+    %% 可以在 https://mermaid.live/ 查看
+
+    %% ==========================================
+    %% Core Domain Classes 核心领域类
+    %% ==========================================
+
+    class User {
+        -String id
+        -String studentId
+        -String email
+        -String passwordHash
+        -String nickname
+        -String avatarUrl
+        -String[] interests
+        -String oauthProvider
+        -String oauthId
+        -DateTime createdAt
+        +register(email, password, studentId) User
+        +login(email, password) Token
+        +loginWithGoogle(oauthToken) Token
+        +updateProfile(nickname, avatar) void
+        +addInterest(interest) void
+        +changePassword(oldPass, newPass) void
+    }
+
+    class Message {
+        -String id
+        -String senderId
+        -String receiverId
+        -String roomId
+        -MessageType messageType
+        -String content
+        -DateTime sentAt
+        +send() void
+        +edit(newContent) void
+        +delete() void
+        +isDirectMessage() boolean
+        +isRoomMessage() boolean
+    }
+
+    class ChatRoom {
+        -String roomId
+        -String name
+        -String category
+        -String description
+        -Set~User~ activeMembers
+        +join(user) void
+        +leave(user) void
+        +broadcastMessage(message) void
+        +getActiveMembers() User[]
+        +getMemberCount() int
+    }
+
+    class RoomMembership {
+        -int id
+        -String roomId
+        -String userId
+        -DateTime joinedAt
+        +isActive() boolean
+        +getDuration() TimeSpan
+    }
+
+    class Friendship {
+        -int id
+        -String userId
+        -String friendId
+        -DateTime createdAt
+        +remove() void
+        +getDuration() TimeSpan
+    }
+
+    class FriendRequest {
+        -int id
+        -String senderId
+        -String receiverId
+        -RequestStatus status
+        -DateTime createdAt
+        -DateTime updatedAt
+        +accept() Friendship
+        +reject() void
+        +cancel() void
+        +isPending() boolean
+    }
+
+    class Club {
+        -int id
+        -String name
+        -String description
+        -String category
+        -String coverImage
+        -int memberCount
+        -DateTime createdAt
+        +addMember(user) void
+        +removeMember(user) void
+        +updateInfo(name, desc) void
+        +getMembers() User[]
+        +incrementMemberCount() void
+    }
+
+    class ClubMembership {
+        -int id
+        -int clubId
+        -String userId
+        -ClubRole role
+        -DateTime joinedAt
+        +promote() void
+        +demote() void
+        +isAdmin() boolean
+        +leave() void
+    }
+
+    %% ==========================================
+    %% Enumerations 枚举类型
+    %% ==========================================
+
+    class MessageType {
+        <<enumeration>>
+        TEXT
+        IMAGE
+        EMOJI
+    }
+
+    class RequestStatus {
+        <<enumeration>>
+        PENDING
+        ACCEPTED
+        REJECTED
+    }
+
+    class ClubRole {
+        <<enumeration>>
+        ADMIN
+        MEMBER
+    }
+
+    %% ==========================================
+    %% Service Classes 服务类
+    %% ==========================================
+
+    class AuthService {
+        -String jwtSecret
+        -String tokenExpiry
+        +generateToken(user) String
+        +verifyToken(token) User
+        +hashPassword(password) String
+        +comparePassword(password, hash) boolean
+        +verifyGoogleToken(token) GoogleUser
+    }
+
+    class ChatService {
+        -SocketIO socketServer
+        -Repository messageRepository
+        +sendMessage(message) void
+        +getRoomMessages(roomId, limit) Message[]
+        +getPrivateMessages(userId, friendId) Message[]
+        +broadcastToRoom(roomId, message) void
+        +notifyTyping(userId, roomId) void
+    }
+
+    class UserService {
+        -Repository userRepository
+        +createUser(userData) User
+        +getUserById(id) User
+        +updateUser(id, data) User
+        +searchUsers(query) User[]
+        +validateEmail(email) boolean
+    }
+
+    class FriendService {
+        -Repository friendRepository
+        -Repository requestRepository
+        +sendFriendRequest(senderId, receiverId) FriendRequest
+        +acceptRequest(requestId) Friendship
+        +getFriends(userId) User[]
+        +removeFriend(userId, friendId) void
+        +getPendingRequests(userId) FriendRequest[]
+    }
+
+    class ClubService {
+        -Repository clubRepository
+        -Repository memberRepository
+        +createClub(clubData) Club
+        +getClubById(id) Club
+        +getAllClubs() Club[]
+        +joinClub(userId, clubId) void
+        +leaveClub(userId, clubId) void
+        +getClubMembers(clubId) User[]
+    }
+
+    %% ==========================================
+    %% Repository Pattern 仓储模式
+    %% ==========================================
+
+    class Repository~T~ {
+        <<interface>>
+        +findById(id) T
+        +findAll() T[]
+        +save(entity) T
+        +update(id, data) T
+        +delete(id) void
+    }
+
+    class UserRepository {
+        +findByEmail(email) User
+        +findByStudentId(studentId) User
+        +findByOAuthId(provider, id) User
+    }
+
+    class MessageRepository {
+        +findByRoomId(roomId, limit) Message[]
+        +findPrivateMessages(userId, friendId) Message[]
+        +deleteMessage(id) void
+    }
+
+    class ClubRepository {
+        +findByCategory(category) Club[]
+        +findByName(name) Club
+    }
+
+    %% ==========================================
+    %% WebSocket Handler WebSocket处理器
+    %% ==========================================
+
+    class SocketHandler {
+        -SocketIO io
+        -ChatService chatService
+        +onConnection(socket) void
+        +onDisconnect(socket) void
+        +onJoinRoom(socket, roomId) void
+        +onLeaveRoom(socket, roomId) void
+        +onSendMessage(socket, message) void
+        +onTyping(socket, roomId) void
+    }
+
+    %% ==========================================
+    %% Relationships 关系
+    %% ==========================================
+
+    %% User relationships
+    User "1" -- "0..*" Message : sends
+    User "1" -- "0..*" RoomMembership : joins
+    User "1" -- "0..*" Friendship : has
+    User "1" -- "0..*" FriendRequest : sends/receives
+    User "1" -- "0..*" ClubMembership : member of
+
+    %% Message relationships
+    Message -- MessageType : has
+
+    %% ChatRoom relationships
+    ChatRoom "1" -- "0..*" RoomMembership : contains
+    ChatRoom "1" -- "0..*" Message : stores
+
+    %% Club relationships
+    Club "1" -- "0..*" ClubMembership : has
+
+    %% Membership relationships
+    ClubMembership -- ClubRole : has
+    FriendRequest -- RequestStatus : has
+
+    %% Service dependencies
+    AuthService ..> User : authenticates
+    ChatService ..> Message : manages
+    ChatService ..> ChatRoom : manages
+    UserService ..> User : manages
+    FriendService ..> Friendship : manages
+    FriendService ..> FriendRequest : manages
+    ClubService ..> Club : manages
+    ClubService ..> ClubMembership : manages
+
+    %% Repository implementations
+    UserRepository ..|> Repository
+    MessageRepository ..|> Repository
+    ClubRepository ..|> Repository
+
+    %% Service to Repository dependencies
+    UserService ..> UserRepository : uses
+    ChatService ..> MessageRepository : uses
+    ClubService ..> ClubRepository : uses
+    FriendService ..> UserRepository : uses
+
+    %% WebSocket Handler dependencies
+    SocketHandler ..> ChatService : uses
+    SocketHandler ..> UserService : uses
+
+    %% Styling
+    note for User "核心用户实体\n支持邮箱+密码和Google OAuth登录\n兴趣标签系统"
+    note for ChatService "聊天服务\nWebSocket实时通信\n支持聊天室和私聊"
+    note for SocketHandler "WebSocket处理器\nSocket.IO实现\n实时消息推送"
+    note for Repository "数据访问层\n统一CRUD接口\nMySQL数据库"
